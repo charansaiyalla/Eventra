@@ -10,6 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { UserMenu } from '@/features/auth/components/UserMenu';
 import { ApiStatusIndicator } from '@/features/system/ApiStatusIndicator';
 import { useDocumentTitle } from '@/hooks/use-route-meta';
 import { cn } from '@/lib/utils';
@@ -52,6 +53,7 @@ export function PublicLayout() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
+            <UserMenu />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open menu">

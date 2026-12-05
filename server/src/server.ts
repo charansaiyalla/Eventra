@@ -2,10 +2,19 @@ import { createServer, type Server } from 'node:http';
 
 import { createApp } from './app.js';
 import { appConfig } from './config/app.config.js';
-import { loadInfrastructureConfig } from './config/infrastructure.config.js';
+import {
+  loadInfrastructureConfig,
+  type InfrastructureConfig,
+} from './config/infrastructure.config.js';
+import { ensureIndexesAtStartup } from './infrastructure/database/indexes/startup-check.js';
+import { indexedModels } from './infrastructure/database/indexes/index-registry.js';
+import { createDirectDispatcher } from './infrastructure/email/create-email.js';
+import { QueueEmailDispatcher } from './infrastructure/email/dispatchers.js';
+import type { EmailDispatcher } from './infrastructure/email/email.types.js';
 import { Infrastructure } from './infrastructure/infrastructure.js';
 import { AppLifecycle } from './infrastructure/lifecycle/app-lifecycle.js';
 import { logger } from './infrastructure/logging/logger.js';
+import { createServices } from './services.js';
 
 const lifecycle = new AppLifecycle();
 let server: Server | undefined;
@@ -53,14 +62,47 @@ async function shutdown(reason: string, exitCode: number): Promise<void> {
   // logger has flushed, using process.exitCode.
 }
 
+/**
+ * Queued delivery (with retries in the worker) when Redis is up; otherwise
+ * direct sending, so emails still go out during local development without Redis.
+ */
+function createEmailDispatcher(
+  infra: InfrastructureConfig,
+  redisConnected: boolean,
+): EmailDispatcher {
+  const direct = createDirectDispatcher(appConfig, logger);
+  if (appConfig.email.delivery !== 'queue') return direct;
+  if (!redisConnected) {
+    logger.warn('EMAIL_DELIVERY=queue but Redis is unavailable; sending emails directly');
+    return direct;
+  }
+  const queued = new QueueEmailDispatcher(
+    infra.redis,
+    direct,
+    logger.child({ component: 'email' }),
+  );
+  lifecycle.registerShutdownHook({ name: 'email-queue', run: () => queued.close() });
+  return queued;
+}
+
 async function start(): Promise<void> {
   // Infrastructure first: never accept traffic without a working database.
   // Hooks are registered before connecting so a partial startup is cleaned up.
-  const infrastructure = new Infrastructure(loadInfrastructureConfig(), logger);
+  const infraConfig = loadInfrastructureConfig();
+  const infrastructure = new Infrastructure(infraConfig, logger);
   infrastructure.registerWith(lifecycle);
   await infrastructure.connect();
+  await ensureIndexesAtStartup(indexedModels, {
+    autoApply: !appConfig.isProduction,
+    logger: logger.child({ component: 'indexes' }),
+  });
 
-  const httpServer = createServer(createApp({ config: appConfig, lifecycle }));
+  const services = createServices(appConfig, {
+    emailDispatcher: createEmailDispatcher(infraConfig, infrastructure.redis.isConnected),
+  });
+  services.auth.logEphemeralSecretsWarning();
+
+  const httpServer = createServer(createApp({ config: appConfig, lifecycle, services }));
   server = httpServer;
 
   await new Promise<void>((resolve, reject) => {

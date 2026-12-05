@@ -18,6 +18,8 @@ infra config), `.github/` (CI workflows).
   [docs/infrastructure.md](docs/infrastructure.md)
 - Frontend architecture, design system, components, routing, API client:
   [docs/frontend.md](docs/frontend.md)
+- Authentication, sessions, tokens, cookies/CSRF, Google Login, email:
+  [docs/authentication.md](docs/authentication.md)
 
 ## Prerequisites
 
@@ -32,8 +34,11 @@ pnpm install                         # also builds @eventra/shared (postinstall)
 pnpm infra:up                        # MongoDB replica set (127.0.0.1:27018) + Redis (127.0.0.1:6379)
 cp server/.env.example server/.env   # optional: development defaults point at the Compose services
 cp client/.env.example client/.env   # optional
-pnpm dev
+pnpm dev                             # API + email worker + web client
 ```
+
+Without `RESEND_API_KEY`, development emails (verification, reset) are written to
+`server/.dev-mailbox/`; open the HTML file to follow the link.
 
 - Web client: <http://localhost:5173>
 - API liveness: <http://localhost:4000/api/v1/health>
@@ -69,22 +74,23 @@ Each app has its own `.env.example`. Real `.env` files are git-ignored.
 **Server (`server/.env`)** — validated with Zod at startup; see
 [server/README.md](server/README.md#environment-configuration) for details.
 
-| Variable                                                                       | Status                          |
-| ------------------------------------------------------------------------------ | ------------------------------- |
-| `NODE_ENV`, `PORT`, `CLIENT_URL`, `LOG_LEVEL`                                  | Used now (safe local defaults)  |
-| `TRUST_PROXY`, `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX`, `SHUTDOWN_TIMEOUT_MS` | Used now (safe local defaults)  |
-| `MONGODB_URI`, `DATABASE_NAME`, `MONGODB_*` timeouts/pool/retries              | Used now; URI required in prod  |
-| `REDIS_URL`, `REDIS_REQUIRED`, `REDIS_*` timeouts/retries                      | Used now; URL required in prod  |
-| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`                                      | Optional; authentication module |
-| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`            | Optional; payments module       |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`         | Optional; media module          |
-| `RESEND_API_KEY`                                                               | Optional; notifications module  |
+| Variable                                                                                   | Status                             |
+| ------------------------------------------------------------------------------------------ | ---------------------------------- |
+| `NODE_ENV`, `PORT`, `CLIENT_URL`, `LOG_LEVEL`                                              | Used now (safe local defaults)     |
+| `TRUST_PROXY`, `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX`, `SHUTDOWN_TIMEOUT_MS`             | Used now (safe local defaults)     |
+| `MONGODB_URI`, `DATABASE_NAME`, `MONGODB_*` timeouts/pool/retries                          | Used now; URI required in prod     |
+| `REDIS_URL`, `REDIS_REQUIRED`, `REDIS_*` timeouts/retries                                  | Used now; URL required in prod     |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, token TTLs, cookie settings, `GOOGLE_CLIENT_ID` | Used now; secrets required in prod |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`                        | Optional; payments module          |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`                     | Optional; media module             |
+| `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_DELIVERY`                                           | Used now; required in production   |
 
 **Client (`client/.env`)** — public values only, bundled into the browser:
 
-| Variable            | Status                                                |
-| ------------------- | ----------------------------------------------------- |
-| `VITE_API_BASE_URL` | Used now (defaults to `http://localhost:4000/api/v1`) |
+| Variable                | Status                                                |
+| ----------------------- | ----------------------------------------------------- |
+| `VITE_API_BASE_URL`     | Used now (defaults to `http://localhost:4000/api/v1`) |
+| `VITE_GOOGLE_CLIENT_ID` | Optional; shows "Continue with Google"                |
 
 ## API conventions (summary)
 

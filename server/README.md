@@ -224,7 +224,7 @@ Optional until their modules arrive, validated only if set (an empty `KEY=` coun
   Requests without an `Origin` (curl, server-to-server, probes) are not CORS requests and are
   allowed.
 - `trust proxy` is set to an explicit hop count (`TRUST_PROXY`), never `true`.
-- Authentication and CSRF protection are intentionally deferred to the auth module.
+- Authentication, cookies and CSRF protection: see [docs/authentication.md](../docs/authentication.md).
 
 ## Request IDs
 
@@ -303,10 +303,10 @@ plugged in using the Module 03 Redis client without changing callers (not done y
 
 ## Deferred on purpose
 
-| Concern                                | Arrives in                |
-| -------------------------------------- | ------------------------- |
-| Redis-backed rate limits, caching      | Later modules             |
-| BullMQ queues and worker process       | Notifications/jobs module |
-| Authentication, CSRF, per-route limits | Authentication module     |
-| Razorpay, Cloudinary, Resend           | Their respective modules  |
-| Business modules (events, bookings, …) | Later modules             |
+| Concern                                   | Arrives in                |
+| ----------------------------------------- | ------------------------- |
+| Redis-backed rate limits, caching         | Later modules             |
+| BullMQ queues and worker process          | Notifications/jobs module |
+| Organization roles and permissions (RBAC) | Module 08                 |
+| Razorpay, Cloudinary, Resend              | Their respective modules  |
+| Business modules (events, bookings, …)    | Later modules             |

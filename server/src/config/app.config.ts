@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+
 import { API_PREFIX } from '@eventra/shared';
 
 import { env, type Env } from './env.js';
@@ -27,7 +29,48 @@ export interface AppConfig {
   exposeErrorDetails: boolean;
   /** Mount the `/examples` validation/error demo routes. */
   enableExampleRoutes: boolean;
+  auth: AuthConfig;
+  email: EmailConfig;
+  google: { clientId?: string };
 }
+
+export interface AuthConfig {
+  accessTokenSecret: string;
+  /** HMAC key used to hash refresh, verification and reset tokens before storage. */
+  tokenHashSecret: string;
+  /** True when secrets were generated at startup (development only). */
+  ephemeralSecrets: boolean;
+  accessTokenTtlSeconds: number;
+  refreshTokenTtlMs: number;
+  issuer: string;
+  audience: string;
+  refreshCookie: {
+    name: string;
+    /** Only sent to the auth endpoints that need it. */
+    path: string;
+    secure: boolean;
+    sameSite: 'strict' | 'lax' | 'none';
+    domain?: string;
+  };
+  emailVerificationTtlMs: number;
+  passwordResetTtlMs: number;
+  emailChangeTtlMs: number;
+  /** A refresh token reused within this window after rotation is treated as a race, not theft. */
+  refreshReuseGraceMs: number;
+  lockout: { maxFailedAttempts: number; lockDurationMs: number };
+  /** Per-route limits for sensitive endpoints; disabled only in tests that need it. */
+  rateLimitsEnabled: boolean;
+}
+
+export interface EmailConfig {
+  from: string;
+  resendApiKey?: string;
+  delivery: 'queue' | 'direct';
+}
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 
 export function buildAppConfig(source: Env): AppConfig {
   const isProduction = source.NODE_ENV === 'production';
@@ -49,6 +92,45 @@ export function buildAppConfig(source: Env): AppConfig {
     shutdownTimeoutMs: source.SHUTDOWN_TIMEOUT_MS,
     exposeErrorDetails: !isProduction,
     enableExampleRoutes: !isProduction,
+    auth: buildAuthConfig(source, isProduction),
+    email: {
+      from: source.EMAIL_FROM ?? 'Eventra <no-reply@eventra.local>',
+      resendApiKey: source.RESEND_API_KEY,
+      delivery: source.EMAIL_DELIVERY,
+    },
+    google: { clientId: source.GOOGLE_CLIENT_ID },
+  };
+}
+
+function buildAuthConfig(source: Env, isProduction: boolean): AuthConfig {
+  // Production requires both secrets (enforced in env.ts). Elsewhere, missing
+  // secrets are generated per process: sessions end on restart, which is fine
+  // locally and never silently weakens production.
+  const ephemeralSecrets = !source.JWT_ACCESS_SECRET || !source.JWT_REFRESH_SECRET;
+  const sameSite = source.REFRESH_COOKIE_SAMESITE;
+
+  return {
+    accessTokenSecret: source.JWT_ACCESS_SECRET ?? randomBytes(48).toString('base64url'),
+    tokenHashSecret: source.JWT_REFRESH_SECRET ?? randomBytes(48).toString('base64url'),
+    ephemeralSecrets,
+    accessTokenTtlSeconds: source.ACCESS_TOKEN_TTL_SECONDS,
+    refreshTokenTtlMs: source.REFRESH_TOKEN_TTL_DAYS * DAY,
+    issuer: 'eventra-api',
+    audience: 'eventra-web',
+    refreshCookie: {
+      name: 'eventra_rt',
+      path: `${API_PREFIX}/auth`,
+      // SameSite=None is only honoured on Secure cookies.
+      secure: isProduction || sameSite === 'none',
+      sameSite,
+      ...(source.COOKIE_DOMAIN && { domain: source.COOKIE_DOMAIN }),
+    },
+    emailVerificationTtlMs: 24 * HOUR,
+    passwordResetTtlMs: 30 * MINUTE,
+    emailChangeTtlMs: HOUR,
+    refreshReuseGraceMs: 15_000,
+    lockout: { maxFailedAttempts: 5, lockDurationMs: 15 * MINUTE },
+    rateLimitsEnabled: true,
   };
 }
 

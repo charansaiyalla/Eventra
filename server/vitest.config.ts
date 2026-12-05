@@ -21,6 +21,19 @@ export default defineConfig({
       {
         extends: true,
         test: {
+          // Feature integration tests (auth, accounts, organizations, RBAC)
+          // against a real MongoDB replica set; no Redis needed.
+          name: 'db',
+          include: ['tests/db/**/*.test.ts'],
+          globalSetup: ['tests/db/setup/wait-for-mongo.ts'],
+          fileParallelism: false,
+          testTimeout: 30_000,
+          hookTimeout: 60_000,
+        },
+      },
+      {
+        extends: true,
+        test: {
           // Real MongoDB replica set + Redis (docker compose up -d).
           name: 'infra',
           include: ['tests/infrastructure/**/*.test.ts'],

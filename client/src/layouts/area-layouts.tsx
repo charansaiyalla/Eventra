@@ -1,5 +1,7 @@
 import { LayoutDashboard } from 'lucide-react';
 
+import { UserMenu } from '@/features/auth/components/UserMenu';
+
 import { AppShell } from './AppShell';
 import type { NavSection } from './nav';
 
@@ -27,13 +29,13 @@ const adminNav: NavSection[] = [
 ];
 
 export function CustomerLayout() {
-  return <AppShell area="My account" sections={customerNav} />;
+  return <AppShell area="My account" sections={customerNav} headerActions={<UserMenu />} />;
 }
 
 export function OrganizerLayout() {
-  return <AppShell area="Organizer" sections={organizerNav} />;
+  return <AppShell area="Organizer" sections={organizerNav} headerActions={<UserMenu />} />;
 }
 
 export function AdminLayout() {
-  return <AppShell area="Super Admin" sections={adminNav} />;
+  return <AppShell area="Super Admin" sections={adminNav} headerActions={<UserMenu />} />;
 }

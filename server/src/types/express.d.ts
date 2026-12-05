@@ -1,5 +1,7 @@
 import type { RateLimitInfo } from 'express-rate-limit';
 
+import type { AuthContext } from '../middleware/authenticate.middleware.js';
+
 declare global {
   namespace Express {
     interface Request {
@@ -7,6 +9,8 @@ declare global {
       requestId: string;
       /** Set by express-rate-limit on routes behind the limiter. */
       rateLimit?: RateLimitInfo;
+      /** Set by the authenticate middleware on protected routes. */
+      auth?: AuthContext;
     }
 
     interface Locals {

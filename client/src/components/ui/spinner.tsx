@@ -15,6 +15,7 @@ export function Spinner({ label, size = 'md', className, ...props }: SpinnerProp
   return (
     <span
       role={label ? 'status' : undefined}
+      aria-label={label}
       className={cn('inline-flex items-center justify-center', className)}
       {...props}
     >

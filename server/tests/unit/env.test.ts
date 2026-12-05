@@ -72,13 +72,25 @@ describe('parseEnv', () => {
 });
 
 describe('infrastructure variables', () => {
-  it('requires MONGODB_URI and REDIS_URL in production (no localhost fallback)', () => {
+  it('requires infrastructure, secrets and email settings in production (no fallbacks)', () => {
     const error = captureError(() => parseEnv({ NODE_ENV: 'production' }));
 
     expect(error.issues).toEqual([
       'MONGODB_URI: is required in production',
       'REDIS_URL: is required in production',
+      'JWT_ACCESS_SECRET: is required in production',
+      'JWT_REFRESH_SECRET: is required in production',
+      'RESEND_API_KEY: is required in production',
+      'EMAIL_FROM: is required in production',
     ]);
+  });
+
+  it('rejects identical access and refresh secrets', () => {
+    const secret = 's'.repeat(40);
+    const error = captureError(() =>
+      parseEnv({ NODE_ENV: 'test', JWT_ACCESS_SECRET: secret, JWT_REFRESH_SECRET: secret }),
+    );
+    expect(error.issues).toEqual(['JWT_REFRESH_SECRET: must differ from JWT_ACCESS_SECRET']);
   });
 
   it('validates URLs, numbers and booleans', () => {
@@ -107,6 +119,10 @@ describe('infrastructure variables', () => {
       NODE_ENV: 'production',
       MONGODB_URI: 'mongodb+srv://cluster0.example.mongodb.net/?retryWrites=true',
       REDIS_URL: 'rediss://default:secret@cache.example.com:6380/2',
+      JWT_ACCESS_SECRET: 'a'.repeat(40),
+      JWT_REFRESH_SECRET: 'b'.repeat(40),
+      RESEND_API_KEY: 're_placeholder_1',
+      EMAIL_FROM: 'Eventra <no-reply@example.com>',
       REDIS_REQUIRED: 'false',
       MONGODB_STARTUP_RETRIES: '3',
     });
@@ -123,6 +139,10 @@ describe('buildAppConfig', () => {
         NODE_ENV: 'production',
         MONGODB_URI: 'mongodb+srv://cluster0.example.mongodb.net',
         REDIS_URL: 'rediss://cache.example.com:6380',
+        JWT_ACCESS_SECRET: 'a'.repeat(40),
+        JWT_REFRESH_SECRET: 'b'.repeat(40),
+        RESEND_API_KEY: 're_placeholder_1',
+        EMAIL_FROM: 'Eventra <no-reply@example.com>',
       }),
     );
 

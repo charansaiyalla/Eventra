@@ -1,0 +1,64 @@
+import type { RequestHandler } from 'express';
+import type { Logger } from 'pino';
+
+import type { AppConfig } from './config/app.config.js';
+import { createDirectDispatcher } from './infrastructure/email/create-email.js';
+import { EmailService } from './infrastructure/email/email.service.js';
+import type { EmailDispatcher } from './infrastructure/email/email.types.js';
+import { logger as defaultLogger } from './infrastructure/logging/logger.js';
+import { createAuthenticate } from './middleware/authenticate.middleware.js';
+import { AuditService } from './modules/audit/audit.service.js';
+import { AuthService } from './modules/auth/auth.service.js';
+import {
+  GoogleAuthLibraryVerifier,
+  type GoogleTokenVerifier,
+} from './modules/auth/google-verifier.js';
+import { SessionService } from './modules/auth/session.service.js';
+import { VerificationTokenService } from './modules/auth/verification-token.service.js';
+
+/** Application services, built once per app. Tests replace external edges (email, Google). */
+export interface Services {
+  logger: Logger;
+  audit: AuditService;
+  email: EmailService;
+  sessions: SessionService;
+  verificationTokens: VerificationTokenService;
+  auth: AuthService;
+  authenticate: RequestHandler;
+}
+
+export interface ServiceOverrides {
+  emailDispatcher?: EmailDispatcher;
+  googleVerifier?: GoogleTokenVerifier;
+  logger?: Logger;
+}
+
+export function createServices(config: AppConfig, overrides: ServiceOverrides = {}): Services {
+  const logger = overrides.logger ?? defaultLogger;
+  const audit = new AuditService(logger.child({ component: 'audit' }));
+  const email = new EmailService(
+    overrides.emailDispatcher ?? createDirectDispatcher(config, logger),
+  );
+  const sessions = new SessionService(config.auth, audit, logger.child({ component: 'sessions' }));
+  const verificationTokens = new VerificationTokenService(config.auth.tokenHashSecret);
+  const google = overrides.googleVerifier ?? new GoogleAuthLibraryVerifier(config.google.clientId);
+  const auth = new AuthService(
+    config,
+    sessions,
+    verificationTokens,
+    email,
+    google,
+    audit,
+    logger.child({ component: 'auth' }),
+  );
+
+  return {
+    logger,
+    audit,
+    email,
+    sessions,
+    verificationTokens,
+    auth,
+    authenticate: createAuthenticate(sessions),
+  };
+}

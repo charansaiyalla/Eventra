@@ -1,0 +1,69 @@
+import { model, Schema, type InferSchemaType } from 'mongoose';
+
+import { baseSchemaOptions } from '../../infrastructure/database/mongoose.config.js';
+
+export const USER_STATUSES = ['active', 'suspended', 'deactivated'] as const;
+export type UserStatus = (typeof USER_STATUSES)[number];
+
+/** Platform-level role. Organization roles live on memberships, not here. */
+export const PLATFORM_ROLES = ['user', 'super_admin'] as const;
+
+const userSchema = new Schema(
+  {
+    name: { type: String, required: true, trim: true, minlength: 1, maxlength: 80 },
+    /** Always stored normalized (trimmed, lowercase). */
+    email: { type: String, required: true, trim: true, lowercase: true, maxlength: 254 },
+    emailVerifiedAt: { type: Date, default: null },
+    /** Argon2id hash. Null for Google-only accounts. Never selected by default. */
+    passwordHash: { type: String, default: null, select: false },
+    /** Google account subject ("sub"), set once Google Login is linked. */
+    googleId: { type: String, default: undefined, select: false },
+    status: { type: String, enum: USER_STATUSES, default: 'active', required: true },
+    platformRole: { type: String, enum: PLATFORM_ROLES, default: 'user', required: true },
+    termsAcceptedAt: { type: Date, default: null },
+    lastLoginAt: { type: Date, default: null },
+    security: {
+      type: new Schema(
+        {
+          failedLoginCount: { type: Number, default: 0, min: 0 },
+          lockedUntil: { type: Date, default: null },
+          passwordChangedAt: { type: Date, default: null },
+        },
+        { _id: false },
+      ),
+      default: () => ({}),
+      select: false,
+    },
+  },
+  {
+    ...baseSchemaOptions,
+    toJSON: {
+      ...baseSchemaOptions.toJSON,
+      transform: (_doc: unknown, ret: Record<string, unknown>) => {
+        delete ret._id;
+        delete ret.passwordHash;
+        delete ret.googleId;
+        delete ret.security;
+        return ret;
+      },
+    },
+  },
+);
+
+userSchema.index({ email: 1 }, { unique: true, name: 'email_unique' });
+userSchema.index(
+  { googleId: 1 },
+  {
+    unique: true,
+    name: 'google_id_unique',
+    partialFilterExpression: { googleId: { $type: 'string' } },
+  },
+);
+
+export type User = InferSchemaType<typeof userSchema>;
+export const UserModel = model('User', userSchema, 'users');
+export type UserDocument = ReturnType<(typeof UserModel)['hydrate']>;
+
+export function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}

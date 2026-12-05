@@ -40,3 +40,6 @@ desktop.ini
 # Lockfiles from other package managers (this repo uses pnpm)
 package-lock.json
 yarn.lock
+
+# Development email outbox (contains verification links)
+.dev-mailbox/

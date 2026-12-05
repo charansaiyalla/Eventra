@@ -74,21 +74,57 @@ const envSchema = z
     /** Reconnect attempts after a lost connection before giving up (no infinite loop). */
     REDIS_MAX_RECONNECT_ATTEMPTS: withDefault(int(0, 1_000), 20),
 
-    // --- Future integrations: optional until their module wires them up -----
+    // --- Authentication ---------------------------------------------------------
+    /** HMAC key for access-token JWTs. Required in production. */
     JWT_ACCESS_SECRET: secret(32),
+    /** Pepper for refresh/verification token hashes. Required in production. */
     JWT_REFRESH_SECRET: secret(32),
+    ACCESS_TOKEN_TTL_SECONDS: withDefault(int(60, 3_600), 900),
+    /** Absolute lifetime of a login session (refresh tokens rotate within it). */
+    REFRESH_TOKEN_TTL_DAYS: withDefault(int(1, 90), 30),
+    /** strict works when client and API share a site (app.example.com + api.example.com). */
+    REFRESH_COOKIE_SAMESITE: withDefault(z.enum(['strict', 'lax', 'none']), 'strict'),
+    /** Optional cookie Domain; leave empty to scope the cookie to the API host. */
+    COOKIE_DOMAIN: optional(z.string().regex(/^\.?[a-z0-9.-]+$/i, 'must be a hostname')),
+    /** Google Identity Services OAuth client ID; Google Login is disabled when empty. */
+    GOOGLE_CLIENT_ID: optional(
+      z.string().regex(/\.apps\.googleusercontent\.com$/, 'must be a Google OAuth client ID'),
+    ),
+
+    // --- Email -------------------------------------------------------------------
+    RESEND_API_KEY: secret(8),
+    /** Sender, e.g. "Eventra <no-reply@mail.eventra.app>" (domain verified in Resend). */
+    EMAIL_FROM: optional(z.string().min(3)),
+    /** queue: BullMQ with retries (needs Redis + worker). direct: send in-process. */
+    EMAIL_DELIVERY: withDefault(z.enum(['queue', 'direct']), 'queue'),
+
+    // --- Future integrations: optional until their module wires them up -----
     RAZORPAY_KEY_ID: optional(z.string().min(1)),
     RAZORPAY_KEY_SECRET: secret(8),
     RAZORPAY_WEBHOOK_SECRET: secret(8),
     CLOUDINARY_CLOUD_NAME: optional(z.string().min(1)),
     CLOUDINARY_API_KEY: optional(z.string().min(1)),
     CLOUDINARY_API_SECRET: secret(8),
-    RESEND_API_KEY: secret(8),
   })
   .superRefine((env, ctx) => {
+    if (env.JWT_ACCESS_SECRET && env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['JWT_REFRESH_SECRET'],
+        message: 'must differ from JWT_ACCESS_SECRET',
+      });
+    }
     if (env.NODE_ENV !== 'production') return;
     // No silent localhost fallbacks in production.
-    for (const key of ['MONGODB_URI', 'REDIS_URL'] as const) {
+    const required = [
+      'MONGODB_URI',
+      'REDIS_URL',
+      'JWT_ACCESS_SECRET',
+      'JWT_REFRESH_SECRET',
+      'RESEND_API_KEY',
+      'EMAIL_FROM',
+    ] as const;
+    for (const key of required) {
       if (!env[key])
         ctx.addIssue({ code: 'custom', path: [key], message: 'is required in production' });
     }
