@@ -21,6 +21,27 @@ const publicRoutes: RouteObject[] = [
     handle: handle({ title: 'Discover live events' }),
     lazy: async () => ({ Component: (await import('@/features/home/HomePage')).HomePage }),
   },
+  {
+    path: 'events',
+    handle: handle({ title: 'Explore events' }),
+    lazy: async () => ({
+      Component: (await import('@/features/marketplace/pages/ExplorePage')).ExplorePage,
+    }),
+  },
+  {
+    path: 'categories',
+    handle: handle({ title: 'Categories' }),
+    lazy: async () => ({
+      Component: (await import('@/features/marketplace/pages/BrowsePages')).CategoriesPage,
+    }),
+  },
+  {
+    path: 'cities',
+    handle: handle({ title: 'Cities' }),
+    lazy: async () => ({
+      Component: (await import('@/features/marketplace/pages/BrowsePages')).CitiesPage,
+    }),
+  },
   ...(import.meta.env.DEV
     ? [
         {

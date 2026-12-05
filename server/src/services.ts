@@ -17,6 +17,8 @@ import { CategoriesService } from './modules/catalog/categories.service.js';
 import { EventMediaService } from './modules/events/event-media.service.js';
 import { EventsService } from './modules/events/events.service.js';
 import { MediaCleanupService } from './modules/media/media-cleanup.service.js';
+import { MarketplaceService } from './modules/marketplace/marketplace.service.js';
+import { PublicEventsService } from './modules/marketplace/public-events.service.js';
 import { TicketsService } from './modules/tickets/tickets.service.js';
 import { VenuesService } from './modules/venues/venues.service.js';
 import {
@@ -50,6 +52,8 @@ export interface Services {
   venues: VenuesService;
   mediaCleanup: MediaCleanupService;
   tickets: TicketsService;
+  publicEvents: PublicEventsService;
+  marketplace: MarketplaceService;
   /** Periodic sweeps contributed by feature modules (see jobs/maintenance.ts). */
   maintenanceTasks: MaintenanceTask[];
   /** Extra BullMQ workers contributed by feature modules (created in the worker process). */
@@ -109,6 +113,8 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
   const mediaCleanup = new MediaCleanupService(media, logger.child({ component: 'media-cleanup' }));
   const eventMedia = new EventMediaService(events, media, mediaCleanup, audit);
   const tickets = new TicketsService(events, audit);
+  const publicEvents = new PublicEventsService(media);
+  const marketplace = new MarketplaceService(publicEvents, audit);
   const maintenanceTasks: MaintenanceTask[] = [
     {
       // Sales windows open and close with time: keep discovery's pricing summary fresh.
@@ -131,6 +137,8 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
     venues,
     mediaCleanup,
     tickets,
+    publicEvents,
+    marketplace,
     maintenanceTasks,
     workers: [],
     audit,

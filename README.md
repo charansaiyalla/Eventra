@@ -34,6 +34,8 @@ infra config), `.github/` (CI workflows).
   [docs/media-venues.md](docs/media-venues.md)
 - Ticket types, inventory invariants, sales rules:
   [docs/tickets.md](docs/tickets.md)
+- Public marketplace, homepage feeds, development seed data:
+  [docs/marketplace.md](docs/marketplace.md)
 
 ## Prerequisites
 

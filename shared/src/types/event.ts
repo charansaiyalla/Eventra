@@ -102,3 +102,53 @@ export interface PublishReadiness {
   /** Non-blocking advice (e.g. no cover image). */
   warnings: PublishIssue[];
 }
+
+/** Public event card data. Only explicitly public fields; never drafts or internal state. */
+export interface PublicEventSummary {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string | null;
+  coverImageUrl: string | null;
+  startsAt: string;
+  endsAt: string;
+  timezone: string;
+  category: { name: string; slug: string } | null;
+  locationType: 'offline' | 'online' | 'hybrid';
+  city: string | null;
+  venueName: string | null;
+  /** Cheapest / dearest visible ticket in paise (null when none). */
+  priceFrom: number | null;
+  priceTo: number | null;
+  currency: string;
+  available: boolean;
+  isFeatured: boolean;
+  organizer: PublicOrganizerRef;
+}
+
+export interface PublicOrganizerRef {
+  name: string;
+  /** Null when the organization keeps its profile private. */
+  slug: string | null;
+  logoUrl: string | null;
+  verified: boolean;
+}
+
+export interface MarketplaceCity {
+  city: string;
+  cityKey: string;
+  countryCode: string | null;
+  eventCount: number;
+}
+
+export interface OrganizerHighlight extends PublicOrganizerRef {
+  upcomingEvents: number;
+}
+
+export interface MarketplaceHome {
+  featured: PublicEventSummary[];
+  trending: PublicEventSummary[];
+  upcoming: PublicEventSummary[];
+  cities: MarketplaceCity[];
+  organizers: OrganizerHighlight[];
+}

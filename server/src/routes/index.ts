@@ -14,6 +14,10 @@ import {
 import { createInvitationsRouter, createTeamRouter } from '../modules/organizations/team.routes.js';
 import { createEventMediaRouter } from '../modules/events/event-media.routes.js';
 import { createEventsRouter } from '../modules/events/events.routes.js';
+import {
+  createAdminEventsRouter,
+  createMarketplaceRouter,
+} from '../modules/marketplace/marketplace.routes.js';
 import { createTicketsRouter } from '../modules/tickets/tickets.routes.js';
 import { createVenuesRouter } from '../modules/venues/venues.routes.js';
 import {
@@ -103,6 +107,17 @@ export function createApiRouter({ config, lifecycle, services }: ApiRouterDeps):
   );
   router.use('/organizations/:organizationId', services.authenticate, createTeamRouter(teamDeps));
   router.use('/categories', createCategoriesRouter({ categories: services.categories }));
+  router.use(
+    '/marketplace',
+    createMarketplaceRouter({ marketplace: services.marketplace, categories: services.categories }),
+  );
+  router.use(
+    '/admin/events',
+    createAdminEventsRouter({
+      marketplace: services.marketplace,
+      authenticate: services.authenticate,
+    }),
+  );
   router.use(
     '/admin/categories',
     createAdminCategoriesRouter({

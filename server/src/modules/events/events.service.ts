@@ -45,6 +45,8 @@ export type LeanEvent = Omit<Event, 'coverImage' | 'gallery'> & {
 export type PublishCheck = (event: LeanEvent) => Promise<PublishIssue[]>;
 /** Returns a reason when an event must not be unpublished/archived (e.g. tickets sold). */
 export type LifecycleBlocker = (event: LeanEvent) => Promise<string | null>;
+/** Runs after any status change (publish, unpublish, cancel, archive). Must be idempotent. */
+export type StatusListener = (event: LeanEvent) => Promise<void>;
 /** Runs after an event is cancelled (release reservations, start refunds, notify). Must be idempotent. */
 export type CancellationHandler = (event: LeanEvent, actorId: string) => Promise<void>;
 
@@ -59,6 +61,7 @@ export class EventsService {
   private readonly publishChecks: PublishCheck[] = [];
   private readonly unpublishBlockers: LifecycleBlocker[] = [];
   private readonly cancellationHandlers: CancellationHandler[] = [];
+  private readonly statusListeners: StatusListener[] = [];
 
   constructor(
     private readonly categories: CategoriesService,
@@ -79,6 +82,13 @@ export class EventsService {
   }
   registerCancellationHandler(handler: CancellationHandler): void {
     this.cancellationHandlers.push(handler);
+  }
+  registerStatusListener(listener: StatusListener): void {
+    this.statusListeners.push(listener);
+  }
+
+  private async notifyStatus(event: LeanEvent): Promise<void> {
+    for (const listener of this.statusListeners) await listener(event);
   }
 
   // --- Serialization --------------------------------------------------------------------
@@ -627,7 +637,8 @@ export class EventsService {
       target: { type: 'event', id: eventId },
       context,
     });
-    return this.serialize(updated);
+    await this.notifyStatus(updated);
+    return this.serialize(await this.load(org, eventId));
   }
 
   async unpublish(
@@ -654,7 +665,8 @@ export class EventsService {
       target: { type: 'event', id: eventId },
       context,
     });
-    return this.serialize(updated);
+    await this.notifyStatus(updated);
+    return this.serialize(await this.load(org, eventId));
   }
 
   /**
@@ -691,6 +703,7 @@ export class EventsService {
       metadata: { reasonLength: reason.length },
       context,
     });
+    await this.notifyStatus(updated);
     await this.runCancellationHandlers(updated, userId);
     return this.serialize(updated);
   }

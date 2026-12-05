@@ -75,6 +75,19 @@ const eventSchema = new Schema(
     status: { type: String, enum: EVENT_STATUSES, default: 'draft', required: true },
     isFeatured: { type: Boolean, default: false },
     pricing: { type: pricingSchema, default: () => ({}) },
+    /** Engagement counters for "trending" (maintained with $inc by wishlist and bookings). */
+    stats: {
+      type: new Schema(
+        {
+          ticketsSold: { type: Number, default: 0, min: 0 },
+          wishlistCount: { type: Number, default: 0, min: 0 },
+          /** ticketsSold * 3 + wishlistCount */
+          popularity: { type: Number, default: 0, min: 0 },
+        },
+        { _id: false },
+      ),
+      default: () => ({}),
+    },
     publishedAt: { type: Date, default: null },
     /** First publication; drafts never published may be hard-deleted. */
     firstPublishedAt: { type: Date, default: null },
@@ -122,6 +135,10 @@ eventSchema.index(
   { name: 'public_price' },
 );
 eventSchema.index({ status: 1, visibility: 1, publishedAt: -1 }, { name: 'public_recent' });
+eventSchema.index(
+  { status: 1, visibility: 1, 'stats.popularity': -1, startsAt: 1 },
+  { name: 'public_trending' },
+);
 // Organizer public profile: published events of one organization.
 eventSchema.index(
   { organizationId: 1, status: 1, visibility: 1, startsAt: 1 },

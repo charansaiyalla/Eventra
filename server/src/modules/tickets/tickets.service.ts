@@ -44,6 +44,8 @@ export class TicketsService {
       });
       return sellable ? [] : [{ field: 'tickets', message: 'Add at least one active ticket type' }];
     });
+    // Publishing / unpublishing / cancelling changes what is purchasable.
+    events.registerStatusListener((event) => this.refreshEventPricing(event._id));
     // Once anything was reserved or sold, the event can't go back to draft.
     events.registerUnpublishBlocker(async (event) => {
       const touched = await TicketTypeModel.exists({

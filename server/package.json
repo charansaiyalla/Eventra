@@ -18,7 +18,8 @@
     "test:infra": "vitest run --project infra",
     "test:watch": "vitest --project app",
     "db:indexes": "tsx src/scripts/db-indexes.ts",
-    "dev:user": "tsx src/scripts/create-dev-user.ts"
+    "dev:user": "tsx src/scripts/create-dev-user.ts",
+    "dev:seed": "tsx src/scripts/seed-dev.ts"
   },
   "dependencies": {
     "@eventra/shared": "workspace:*",
