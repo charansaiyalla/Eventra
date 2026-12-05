@@ -151,7 +151,22 @@ const customerRoutes: RouteObject[] = [
     index: true,
     handle: handle({ title: 'My account', breadcrumb: 'My account' }),
     lazy: async () => ({
-      Component: (await import('@/features/shell/area-pages')).CustomerHomePage,
+      Component: (await import('@/features/customer/pages/CustomerDashboardPage'))
+        .CustomerDashboardPage,
+    }),
+  },
+  {
+    path: 'bookings',
+    handle: handle({ title: 'Bookings', breadcrumb: 'Bookings' }),
+    lazy: async () => ({
+      Component: (await import('@/features/customer/pages/BookingsPage')).BookingsPage,
+    }),
+  },
+  {
+    path: 'wishlist',
+    handle: handle({ title: 'Wishlist', breadcrumb: 'Wishlist' }),
+    lazy: async () => ({
+      Component: (await import('@/features/customer/pages/WishlistPage')).WishlistPage,
     }),
   },
   {

@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { apiClient } from '@/lib/api/api-client';
+import { customerApi } from '@/features/customer/api';
 import { orgApi } from '@/features/organizations/api';
 import { useAuthStore } from '@/stores/auth-store';
 import { testSession } from '@/test/fixtures';
@@ -12,6 +13,11 @@ import { routes } from './routes';
 beforeEach(() => {
   // A signed-in user without organizations sees organizer onboarding.
   vi.spyOn(orgApi, 'mine').mockResolvedValue([]);
+  vi.spyOn(customerApi, 'dashboard').mockResolvedValue({
+    wishlist: { count: 0, upcoming: [] },
+    upcomingBookings: [],
+    recentActivity: [],
+  });
   // The public footer checks API health; answer it without a network.
   vi.spyOn(apiClient, 'request').mockResolvedValue({
     data: { success: true, message: 'ok', data: { status: 'healthy' }, meta: { requestId: 'x' } },
@@ -49,7 +55,7 @@ describe('routing', () => {
   });
 
   it.each([
-    ['/account', 'Welcome back', 'My account'],
+    ['/account', 'Hi, Asha', 'My account'],
     ['/organizer', 'Host events on Eventra', 'Organizer'],
     ['/admin', 'Platform overview', 'Super Admin'],
   ])('renders %s inside the application shell', async (path, heading, title) => {
@@ -82,7 +88,7 @@ describe('routing', () => {
     signInAs('user');
     const { router } = renderRoutes(routes, '/admin');
 
-    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Hi, Asha' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/account');
   });
 

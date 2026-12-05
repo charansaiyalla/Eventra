@@ -25,6 +25,8 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePublicCategories } from '@/features/catalog/api';
+import { useWishlistStatus } from '@/features/customer/api';
+import { WishlistButton } from '@/features/customer/WishlistButton';
 import { cn } from '@/lib/utils';
 
 import { useEventSearch, useMarketplaceCities } from '../api';
@@ -296,6 +298,7 @@ export function SearchPage() {
   const [params, setParams] = useSearchParams();
   const filters = useMemo(() => filtersFromParams(params), [params]);
   const { data, isPending, error, refetch, isPlaceholderData } = useEventSearch(filters);
+  const saved = useWishlistStatus(data?.items.map((event) => event.id) ?? []);
   const categories = usePublicCategories();
   const [mobileFilters, setMobileFilters] = useState(false);
 
@@ -447,7 +450,18 @@ export function SearchPage() {
                 )}
               >
                 {data.items.map((event) => (
-                  <EventCard key={event.id} event={event} />
+                  <EventCard
+                    key={event.id}
+                    event={event}
+                    action={
+                      <WishlistButton
+                        variant="overlay"
+                        eventId={event.id}
+                        eventTitle={event.title}
+                        saved={saved.data?.has(event.id) ?? false}
+                      />
+                    }
+                  />
                 ))}
               </div>
               <Pagination

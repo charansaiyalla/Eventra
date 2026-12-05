@@ -17,6 +17,8 @@ import { CategoriesService } from './modules/catalog/categories.service.js';
 import { EventMediaService } from './modules/events/event-media.service.js';
 import { EventsService } from './modules/events/events.service.js';
 import { MediaCleanupService } from './modules/media/media-cleanup.service.js';
+import { DashboardService } from './modules/customers/dashboard.service.js';
+import { WishlistService } from './modules/customers/wishlist.service.js';
 import { EventSearchService } from './modules/marketplace/event-search.service.js';
 import { MarketplaceService } from './modules/marketplace/marketplace.service.js';
 import { PublicEventsService } from './modules/marketplace/public-events.service.js';
@@ -56,6 +58,8 @@ export interface Services {
   publicEvents: PublicEventsService;
   marketplace: MarketplaceService;
   eventSearch: EventSearchService;
+  wishlist: WishlistService;
+  dashboard: DashboardService;
   /** Periodic sweeps contributed by feature modules (see jobs/maintenance.ts). */
   maintenanceTasks: MaintenanceTask[];
   /** Extra BullMQ workers contributed by feature modules (created in the worker process). */
@@ -118,6 +122,8 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
   const publicEvents = new PublicEventsService(media);
   const marketplace = new MarketplaceService(publicEvents, audit);
   const eventSearch = new EventSearchService(publicEvents, categories, events, tickets);
+  const wishlist = new WishlistService(publicEvents);
+  const dashboard = new DashboardService(wishlist);
   const maintenanceTasks: MaintenanceTask[] = [
     {
       // Sales windows open and close with time: keep discovery's pricing summary fresh.
@@ -143,6 +149,8 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
     publicEvents,
     marketplace,
     eventSearch,
+    wishlist,
+    dashboard,
     maintenanceTasks,
     workers: [],
     audit,

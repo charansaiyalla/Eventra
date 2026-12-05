@@ -36,6 +36,8 @@ infra config), `.github/` (CI workflows).
   [docs/tickets.md](docs/tickets.md)
 - Public marketplace, homepage feeds, development seed data:
   [docs/marketplace.md](docs/marketplace.md)
+- Customer dashboard and wishlist:
+  [docs/customers.md](docs/customers.md)
 
 ## Prerequisites
 

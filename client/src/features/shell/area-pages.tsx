@@ -1,19 +1,6 @@
-import { ShieldCheck, Ticket } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 
 import { AreaHomePage } from './AreaHomePage';
-
-export function CustomerHomePage() {
-  return (
-    <AreaHomePage
-      eyebrow="My account"
-      title="Welcome back"
-      description="Your upcoming events and tickets will live here."
-      icon={Ticket}
-      emptyTitle="No tickets yet"
-      emptyDescription="When you book an event, your tickets will appear here."
-    />
-  );
-}
 
 export function AdminHomePage() {
   return (

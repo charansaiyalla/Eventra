@@ -22,6 +22,7 @@ import {
   createOrganizersRouter,
   createPublicEventsRouter,
 } from '../modules/marketplace/public-events.routes.js';
+import { createCustomerRouter } from '../modules/customers/customers.routes.js';
 import { createTicketsRouter } from '../modules/tickets/tickets.routes.js';
 import { createVenuesRouter } from '../modules/venues/venues.routes.js';
 import {
@@ -61,6 +62,15 @@ export function createApiRouter({ config, lifecycle, services }: ApiRouterDeps):
       config,
       auth: services.auth,
       sessions: services.sessions,
+      authenticate: services.authenticate,
+    }),
+  );
+  // Customer area (before the generic users router so these paths match first).
+  router.use(
+    '/users/me',
+    createCustomerRouter({
+      wishlist: services.wishlist,
+      dashboard: services.dashboard,
       authenticate: services.authenticate,
     }),
   );

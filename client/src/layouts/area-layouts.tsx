@@ -1,12 +1,14 @@
 import {
   Building2,
   CalendarDays,
+  Heart,
   LayoutDashboard,
   MapPinned,
   Plus,
   Settings,
   Shapes,
   ShieldCheck,
+  Ticket,
   User,
   Users,
 } from 'lucide-react';
@@ -27,6 +29,8 @@ const customerNav: NavSection[] = [
   {
     items: [
       { label: 'Overview', to: '/account', icon: LayoutDashboard, end: true },
+      { label: 'Bookings', to: '/account/bookings', icon: Ticket },
+      { label: 'Wishlist', to: '/account/wishlist', icon: Heart },
       { label: 'Profile', to: '/account/profile', icon: User },
       { label: 'Settings', to: '/account/settings', icon: Settings },
     ],

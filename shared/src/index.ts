@@ -8,6 +8,7 @@ export * from './constants/tickets.js';
 export type * from './types/api.js';
 export type * from './types/auth.js';
 export type * from './types/catalog.js';
+export type * from './types/customer.js';
 export type * from './types/event.js';
 export type * from './types/organization.js';
 export type * from './types/ticket.js';

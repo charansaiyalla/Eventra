@@ -20,6 +20,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { WishlistButton } from '@/features/customer/WishlistButton';
 import { SALE_STATE } from '@/features/tickets/labels';
 import { formatEventDateTime } from '@/lib/zoned-time';
 
@@ -334,6 +335,9 @@ export function PublicEventPage() {
                 >
                   <Ticket aria-hidden /> {event.available ? 'Get tickets' : 'Not on sale'}
                 </Button>
+                {event.status === 'published' && (
+                  <WishlistButton eventId={event.id} eventTitle={event.title} />
+                )}
                 <Button variant="ghost" onClick={() => void share()}>
                   <Share2 aria-hidden /> Share
                 </Button>
