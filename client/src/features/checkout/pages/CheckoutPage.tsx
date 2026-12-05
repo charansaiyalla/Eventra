@@ -14,6 +14,7 @@ import { getErrorMessage } from '@/lib/api/api-error';
 import { formatEventDateTime } from '@/lib/zoned-time';
 
 import { checkoutKeys, reservationsApi, useReservation } from '../api';
+import { CheckoutPayment } from '../CheckoutPayment';
 import { Countdown } from '../Countdown';
 
 /** The customer's hold: what is reserved, for how long, and the way forward. */
@@ -83,7 +84,12 @@ export function CheckoutPage() {
       )}
       {group.status === 'confirmed' && (
         <InlineAlert variant="success" title="Booked" className="mb-6">
-          These tickets are yours.
+          These tickets are yours.{' '}
+          {group.bookingId && (
+            <Link to={`/account/bookings/${group.bookingId}`} className="underline">
+              View booking
+            </Link>
+          )}
         </InlineAlert>
       )}
 
@@ -138,11 +144,11 @@ export function CheckoutPage() {
                   {formatPaise(group.totalAmount, group.currency)}
                 </span>
               </div>
-              <p className="text-xs text-muted">
-                Prices are fixed for this reservation. Discounts and taxes are applied at payment.
-              </p>
+              <p className="text-xs text-muted">Prices are fixed for this reservation.</p>
             </CardContent>
           </Card>
+
+          {group.status === 'active' && <CheckoutPayment group={group} />}
 
           {group.status === 'active' && (
             <div className="flex flex-wrap justify-end gap-3">

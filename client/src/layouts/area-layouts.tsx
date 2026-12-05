@@ -9,6 +9,7 @@ import {
   Shapes,
   ShieldCheck,
   Ticket,
+  TicketPercent,
   User,
   Users,
 } from 'lucide-react';
@@ -57,6 +58,7 @@ function organizerNav(organizationId: string | null): NavSection[] {
         { label: 'Overview', to: base, icon: Building2, end: true },
         { label: 'Events', to: `${base}/events`, icon: CalendarDays },
         { label: 'Venues', to: `${base}/venues`, icon: MapPinned },
+        { label: 'Coupons', to: `${base}/coupons`, icon: TicketPercent },
         { label: 'Team', to: `${base}/team`, icon: Users },
         { label: 'Settings', to: `${base}/settings`, icon: Settings },
         { label: 'Verification', to: `${base}/verification`, icon: ShieldCheck },

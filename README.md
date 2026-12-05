@@ -40,6 +40,8 @@ infra config), `.github/` (CI workflows).
   [docs/customers.md](docs/customers.md)
 - Reservation engine, inventory holds, expiry jobs:
   [docs/reservations.md](docs/reservations.md)
+- Bookings, checkout, coupons, money rules:
+  [docs/bookings.md](docs/bookings.md)
 
 ## Prerequisites
 

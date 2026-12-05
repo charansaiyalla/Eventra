@@ -17,6 +17,8 @@ import { CategoriesService } from './modules/catalog/categories.service.js';
 import { EventMediaService } from './modules/events/event-media.service.js';
 import { EventsService } from './modules/events/events.service.js';
 import { MediaCleanupService } from './modules/media/media-cleanup.service.js';
+import { BookingsService } from './modules/bookings/bookings.service.js';
+import { CouponsService } from './modules/coupons/coupons.service.js';
 import { DashboardService } from './modules/customers/dashboard.service.js';
 import { WishlistService } from './modules/customers/wishlist.service.js';
 import { EventSearchService } from './modules/marketplace/event-search.service.js';
@@ -67,6 +69,8 @@ export interface Services {
   wishlist: WishlistService;
   dashboard: DashboardService;
   reservations: ReservationsService;
+  coupons: CouponsService;
+  bookings: BookingsService;
   /** Periodic sweeps contributed by feature modules (see jobs/maintenance.ts). */
   maintenanceTasks: MaintenanceTask[];
   /** Extra BullMQ workers contributed by feature modules (created in the worker process). */
@@ -149,7 +153,21 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
     logger.child({ component: 'reservations' }),
     events,
   );
+  const coupons = new CouponsService(audit);
+  const bookings = new BookingsService(
+    config.commerce,
+    reservations,
+    coupons,
+    audit,
+    logger.child({ component: 'bookings' }),
+    dashboard,
+  );
   maintenanceTasks.push(
+    {
+      name: 'booking-expiry',
+      intervalMs: 60_000,
+      run: (now) => bookings.expireOverdue(now),
+    },
     {
       // Recovery path for missed / lost expiry jobs; expiry is idempotent.
       name: 'reservation-expiry',
@@ -182,6 +200,8 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
     wishlist,
     dashboard,
     reservations,
+    coupons,
+    bookings,
     maintenanceTasks,
     workers: [
       (redis, workerLogger) =>

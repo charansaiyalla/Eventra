@@ -40,6 +40,8 @@ export interface AppConfig {
 export interface CommerceConfig {
   /** Reservation hold time, in milliseconds. */
   reservationTtlMs: number;
+  /** Checkout tax in basis points (0 = tax-inclusive prices). */
+  taxBps: number;
 }
 
 export interface AuthConfig {
@@ -107,7 +109,10 @@ export function buildAppConfig(source: Env): AppConfig {
       delivery: source.EMAIL_DELIVERY,
     },
     google: { clientId: source.GOOGLE_CLIENT_ID },
-    commerce: { reservationTtlMs: source.RESERVATION_TTL_MINUTES * 60_000 },
+    commerce: {
+      reservationTtlMs: source.RESERVATION_TTL_MINUTES * 60_000,
+      taxBps: source.BOOKING_TAX_BPS,
+    },
     media: {
       cloudinary:
         source.CLOUDINARY_CLOUD_NAME && source.CLOUDINARY_API_KEY && source.CLOUDINARY_API_SECRET

@@ -1,6 +1,12 @@
 import { AuditLogModel } from '../../../modules/audit/audit-log.model.js';
 import { SessionModel } from '../../../modules/auth/session.model.js';
 import { CategoryModel } from '../../../modules/catalog/category.model.js';
+import { BookingModel } from '../../../modules/bookings/booking.model.js';
+import {
+  CouponCustomerUseModel,
+  CouponModel,
+  CouponRedemptionModel,
+} from '../../../modules/coupons/coupon.model.js';
 import { WishlistItemModel } from '../../../modules/customers/wishlist.model.js';
 import { EventModel } from '../../../modules/events/event.model.js';
 import { MediaDeletionModel } from '../../../modules/media/media-deletion.model.js';
@@ -37,4 +43,8 @@ export const indexedModels: readonly IndexedModel[] = [
   WishlistItemModel,
   ReservationModel,
   CustomerQuotaModel,
+  BookingModel,
+  CouponModel,
+  CouponRedemptionModel,
+  CouponCustomerUseModel,
 ];

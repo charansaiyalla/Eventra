@@ -25,6 +25,7 @@ import { TicketManager } from '@/features/tickets/TicketManager';
 import { getErrorMessage } from '@/lib/api/api-error';
 
 import { eventsApi, useApplyEvent, useEventReadiness, useOrganizerEvent } from '../api';
+import { EventBookingsPanel } from '../components/EventBookingsPanel';
 import { EventPreview } from '../components/EventPreview';
 import { EventStatusBadge } from '../components/EventStatusBadge';
 import { stepForField } from '../event-form';
@@ -241,6 +242,11 @@ export function EventDetailPage() {
       {can(org, 'ticket.read') && (
         <div className="mt-8">
           <TicketManager event={event} canManage={can(org, 'ticket.manage')} />
+        </div>
+      )}
+      {can(org, 'booking.read') && event.status !== 'draft' && (
+        <div className="mt-8">
+          <EventBookingsPanel organizationId={org.id} eventId={event.id} />
         </div>
       )}
       <div className="mt-8">

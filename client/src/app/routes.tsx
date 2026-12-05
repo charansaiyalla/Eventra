@@ -163,6 +163,13 @@ const customerRoutes: RouteObject[] = [
     }),
   },
   {
+    path: 'bookings/:bookingId',
+    handle: handle({ title: 'Booking', breadcrumb: 'Booking' }),
+    lazy: async () => ({
+      Component: (await import('@/features/checkout/pages/BookingDetailRoute')).BookingDetailRoute,
+    }),
+  },
+  {
     path: 'wishlist',
     handle: handle({ title: 'Wishlist', breadcrumb: 'Wishlist' }),
     lazy: async () => ({
@@ -346,6 +353,14 @@ const organizerRoutes: RouteObject[] = [
             ],
           },
         ],
+      },
+      {
+        path: 'coupons',
+        ...orgPage(
+          async () => ({ Component: (await import('@/features/coupons/CouponsPage')).CouponsPage }),
+          'Coupons',
+          'Coupons',
+        ),
       },
       {
         path: 'venues',

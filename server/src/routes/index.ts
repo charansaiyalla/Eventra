@@ -22,6 +22,11 @@ import {
   createOrganizersRouter,
   createPublicEventsRouter,
 } from '../modules/marketplace/public-events.routes.js';
+import {
+  createBookingsRouter,
+  createCouponsRouter,
+  createEventBookingsRouter,
+} from '../modules/bookings/bookings.routes.js';
 import { createCustomerRouter } from '../modules/customers/customers.routes.js';
 import { createReservationsRouter } from '../modules/reservations/reservations.routes.js';
 import { createTicketsRouter } from '../modules/tickets/tickets.routes.js';
@@ -123,6 +128,23 @@ export function createApiRouter({ config, lifecycle, services }: ApiRouterDeps):
   router.use('/organizations/:organizationId', services.authenticate, createTeamRouter(teamDeps));
   router.use('/categories', createCategoriesRouter({ categories: services.categories }));
   router.use('/events', createPublicEventsRouter({ search: services.eventSearch }));
+  const bookingRouters = createBookingsRouter({
+    bookings: services.bookings,
+    authenticate: services.authenticate,
+    rateLimitsEnabled: config.auth.rateLimitsEnabled,
+  });
+  router.use('/checkout', bookingRouters.checkout);
+  router.use('/bookings', bookingRouters.bookings);
+  router.use(
+    '/organizations/:organizationId/coupons',
+    services.authenticate,
+    createCouponsRouter({ coupons: services.coupons }),
+  );
+  router.use(
+    '/organizations/:organizationId/events/:eventId/bookings',
+    services.authenticate,
+    createEventBookingsRouter({ bookings: services.bookings }),
+  );
   router.use(
     '/reservations',
     createReservationsRouter({

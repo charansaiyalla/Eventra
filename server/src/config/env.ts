@@ -101,6 +101,8 @@ const envSchema = z
     // --- Commerce -------------------------------------------------------------
     /** How long reserved tickets are held for checkout. */
     RESERVATION_TTL_MINUTES: withDefault(z.coerce.number().int().min(2).max(30), 10),
+    /** Tax added at checkout, in basis points (1800 = 18%). 0 = prices are tax-inclusive. */
+    BOOKING_TAX_BPS: withDefault(z.coerce.number().int().min(0).max(5000), 0),
 
     // --- Future integrations: optional until their module wires them up -----
     RAZORPAY_KEY_ID: optional(z.string().min(1)),
