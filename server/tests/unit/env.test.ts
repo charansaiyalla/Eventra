@@ -17,6 +17,12 @@ describe('parseEnv', () => {
   it('starts with safe defaults and no third-party credentials', () => {
     const env = parseEnv({});
 
+    // Development points at the local Docker Compose services.
+    expect(env.MONGODB_URI).toBe('mongodb://127.0.0.1:27018/?replicaSet=rs0');
+    expect(env.REDIS_URL).toBe('redis://127.0.0.1:6379');
+    expect(env.DATABASE_NAME).toBe('eventra');
+    expect(env.REDIS_REQUIRED).toBe(true);
+
     expect(env).toMatchObject({
       NODE_ENV: 'development',
       PORT: 4000,
@@ -24,12 +30,11 @@ describe('parseEnv', () => {
       TRUST_PROXY: 0,
       RATE_LIMIT_MAX: 300,
     });
-    expect(env.MONGODB_URI).toBeUndefined();
     expect(env.JWT_ACCESS_SECRET).toBeUndefined();
   });
 
   it('treats empty placeholders (KEY=) as unset', () => {
-    const env = parseEnv({ PORT: '', MONGODB_URI: '', RESEND_API_KEY: '' });
+    const env = parseEnv({ NODE_ENV: 'test', PORT: '', MONGODB_URI: '', RESEND_API_KEY: '' });
 
     expect(env.PORT).toBe(4000);
     expect(env.MONGODB_URI).toBeUndefined();
@@ -66,10 +71,60 @@ describe('parseEnv', () => {
   });
 });
 
+describe('infrastructure variables', () => {
+  it('requires MONGODB_URI and REDIS_URL in production (no localhost fallback)', () => {
+    const error = captureError(() => parseEnv({ NODE_ENV: 'production' }));
+
+    expect(error.issues).toEqual([
+      'MONGODB_URI: is required in production',
+      'REDIS_URL: is required in production',
+    ]);
+  });
+
+  it('validates URLs, numbers and booleans', () => {
+    const error = captureError(() =>
+      parseEnv({
+        NODE_ENV: 'test',
+        MONGODB_URI: 'postgres://db',
+        REDIS_URL: 'http://cache',
+        MONGODB_MAX_POOL_SIZE: '0',
+        REDIS_REQUIRED: 'yes',
+        DATABASE_NAME: 'bad name',
+      }),
+    );
+
+    expect(error.issues.map((issue) => issue.split(':')[0]).sort()).toEqual([
+      'DATABASE_NAME',
+      'MONGODB_MAX_POOL_SIZE',
+      'MONGODB_URI',
+      'REDIS_REQUIRED',
+      'REDIS_URL',
+    ]);
+  });
+
+  it('parses infrastructure settings', () => {
+    const env = parseEnv({
+      NODE_ENV: 'production',
+      MONGODB_URI: 'mongodb+srv://cluster0.example.mongodb.net/?retryWrites=true',
+      REDIS_URL: 'rediss://default:secret@cache.example.com:6380/2',
+      REDIS_REQUIRED: 'false',
+      MONGODB_STARTUP_RETRIES: '3',
+    });
+
+    expect(env).toMatchObject({ REDIS_REQUIRED: false, MONGODB_STARTUP_RETRIES: 3 });
+  });
+});
+
 describe('buildAppConfig', () => {
   it('normalizes CLIENT_URL to an origin and only exposes internals outside production', () => {
     const dev = buildAppConfig(parseEnv({ CLIENT_URL: 'http://localhost:5173/' }));
-    const prod = buildAppConfig(parseEnv({ NODE_ENV: 'production' }));
+    const prod = buildAppConfig(
+      parseEnv({
+        NODE_ENV: 'production',
+        MONGODB_URI: 'mongodb+srv://cluster0.example.mongodb.net',
+        REDIS_URL: 'rediss://cache.example.com:6380',
+      }),
+    );
 
     expect(dev.clientUrl).toBe('http://localhost:5173');
     expect(dev.exposeErrorDetails).toBe(true);

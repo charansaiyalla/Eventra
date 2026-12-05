@@ -6,17 +6,22 @@ Eventra REST API: Express 5 + TypeScript, organised as a modular monolith.
 
 Run from the repository root (or drop the `--filter` part inside `server/`):
 
-| Command                                    | Purpose                                      |
-| ------------------------------------------ | -------------------------------------------- |
-| `pnpm --filter @eventra/server dev`        | Development server with reload (`tsx watch`) |
-| `pnpm --filter @eventra/server build`      | Compile to `server/dist`                     |
-| `pnpm --filter @eventra/server start`      | Run the compiled server                      |
-| `pnpm --filter @eventra/server test`       | Unit + integration tests (Vitest)            |
-| `pnpm --filter @eventra/server test:watch` | Tests in watch mode                          |
-| `pnpm --filter @eventra/server typecheck`  | Type check `src`, `tests` and configs        |
+| Command                                    | Purpose                                                 |
+| ------------------------------------------ | ------------------------------------------------------- |
+| `pnpm --filter @eventra/server dev`        | Development server with reload (`tsx watch`)            |
+| `pnpm --filter @eventra/server build`      | Compile to `server/dist`                                |
+| `pnpm --filter @eventra/server start`      | Run the compiled server                                 |
+| `pnpm --filter @eventra/server test`       | Unit + HTTP integration tests (no infrastructure)       |
+| `pnpm --filter @eventra/server test:infra` | MongoDB/Redis integration tests (needs `pnpm infra:up`) |
+| `pnpm --filter @eventra/server test:watch` | Unit + HTTP tests in watch mode                         |
+| `pnpm --filter @eventra/server typecheck`  | Type check `src`, `tests` and configs                   |
+| `pnpm --filter @eventra/server db:indexes` | Inspect / `apply` MongoDB indexes                       |
 
-Tests need no MongoDB, Redis or network: they run the full Express pipeline in memory with
-Supertest.
+`test` needs no MongoDB, Redis or network: it runs the full Express pipeline in memory with
+Supertest. `test:infra` runs against the Docker Compose replica set and Redis.
+
+**MongoDB, Redis, BullMQ, transactions, indexes and troubleshooting are documented in
+[docs/infrastructure.md](../docs/infrastructure.md).**
 
 ## Architecture
 
@@ -25,12 +30,25 @@ src/
 ├── config/                   Environment + derived application config
 │   ├── env.ts                Only module that reads process.env (Zod-validated)
 │   ├── app.config.ts         Typed AppConfig built from env (injected into createApp)
-│   └── cors.config.ts        CORS allow-list and options
-├── infrastructure/           Technical integrations (DB, cache, queues arrive here)
+│   ├── cors.config.ts        CORS allow-list and options
+│   └── infrastructure.config.ts  Typed MongoDB / Redis settings
+├── infrastructure/           Technical integrations, independent of Express
+│   ├── infrastructure.ts     Owns MongoDB + Redis: connect, readiness checks, shutdown hooks
+│   ├── database/
+│   │   ├── mongo.connection.ts   MongoDatabase: retries, events, status, ping, close
+│   │   ├── mongoose.config.ts    Global Mongoose settings + baseSchemaOptions
+│   │   ├── transaction.ts        runInTransaction()
+│   │   └── indexes/              Index inspect/apply + registry of indexed models
+│   ├── redis/redis.connection.ts RedisConnection: the API's single ioredis client
+│   ├── queue/queue.config.ts     BullMQ connection options and job defaults (no queues yet)
 │   ├── lifecycle/app-lifecycle.ts   Shutdown state, readiness checks, shutdown hooks
+│   ├── dependency-error.ts   Safe dependency errors + backoff helper
+│   ├── redact.ts             Credential-free connection strings for logs
 │   └── logging/
 │       ├── logger.ts         The single Pino logger
 │       └── request-logger.ts pino-http request logging
+├── jobs/                     Future BullMQ worker process (empty)
+├── scripts/db-indexes.ts     `pnpm db:indexes` command
 ├── middleware/               Cross-cutting request processing (see order below)
 ├── modules/                  Domain modules: <name>.routes / .controller / .service / .schemas
 │   ├── health/               /health and /ready
@@ -43,7 +61,8 @@ src/
 tests/
 ├── helpers/                  createTestApp(): real pipeline with test config
 ├── unit/
-└── integration/
+├── integration/              HTTP pipeline (Supertest)
+└── infrastructure/           Real MongoDB replica set + Redis (Vitest project "infra")
 ```
 
 Responsibilities:
@@ -51,8 +70,10 @@ Responsibilities:
 - **`app.ts`** only composes middleware and routes. It never listens on a port or registers
   signal handlers, so tests import it directly. Its dependencies (`AppConfig`,
   `AppLifecycle`) are passed in.
-- **`server.ts`** owns the process: creates the HTTP server, listens, handles signals and
-  shutdown. Future infrastructure connections are awaited in `start()` before listening.
+- **`server.ts`** owns the process: connects infrastructure (MongoDB, then Redis), then
+  creates the HTTP server and listens; handles signals and shutdown.
+- **`infrastructure/`** never imports Express; the app reaches it only through lifecycle
+  readiness checks (and, in later modules, services).
 - **Modules** follow `routes → controller → service`. Routers are factories
   (`createXRouter(deps)`) and are registered only in `routes/index.ts`.
 
@@ -183,9 +204,13 @@ variable and rule, **never the value**.
 | `RATE_LIMIT_MAX`       | `300`                   | Requests per IP per window                              |
 | `SHUTDOWN_TIMEOUT_MS`  | `10000`                 | Grace period for in-flight requests                     |
 
-Optional now, validated only if set (an empty `KEY=` counts as unset): `MONGODB_URI`
-(`mongodb://` or `mongodb+srv://`), `REDIS_URL` (`redis://`/`rediss://`), `JWT_*_SECRET`
-(≥ 32 chars), `RAZORPAY_*`, `CLOUDINARY_*`, `RESEND_API_KEY`. None is needed to start the API.
+MongoDB and Redis: `MONGODB_URI`, `DATABASE_NAME`, `MONGODB_*` timeouts/pool/retries,
+`REDIS_URL`, `REDIS_REQUIRED`, `REDIS_*` timeouts/retries. In development the URIs default to
+the Docker Compose services; in production both URIs are **required**. Details:
+[docs/infrastructure.md](../docs/infrastructure.md#configuration).
+
+Optional until their modules arrive, validated only if set (an empty `KEY=` counts as unset):
+`JWT_*_SECRET` (≥ 32 chars), `RAZORPAY_*`, `CLOUDINARY_*`, `RESEND_API_KEY`.
 
 ## Security and CORS
 
@@ -228,13 +253,19 @@ is replaced with a new `crypto.randomUUID()`.
 | `GET /api/v1/health` | Liveness: the process is up and serving HTTP    | 200          |
 | `GET /api/v1/ready`  | Readiness: this instance should receive traffic | 200 / 503    |
 
-`/ready` returns `not_ready` (503) when shutdown has started or when any registered dependency
-check fails. Today **no dependency checks are registered**, so `data.dependencies` is `{}`:
-the API makes no claim about MongoDB or Redis. Module 03 adds them with:
+`/ready` pings MongoDB and Redis and returns `not_ready` (503) when shutdown has started or
+any **critical** dependency is down (MongoDB always; Redis unless `REDIS_REQUIRED=false`).
+`/health` never touches infrastructure. Error texts in `dependencies` are fixed safe
+messages, never driver errors or hosts. Checks are registered with:
 
 ```ts
-lifecycle.registerReadinessCheck({ name: 'mongodb', check: () => pingMongo(), timeoutMs: 2000 });
-lifecycle.registerShutdownHook({ name: 'mongodb', run: () => mongoose.disconnect() });
+lifecycle.registerReadinessCheck({
+  name: 'mongodb',
+  critical: true,
+  timeoutMs: 1500,
+  check: () => mongo.ping(),
+});
+lifecycle.registerShutdownHook({ name: 'mongodb', run: () => mongo.disconnect() });
 ```
 
 Both probes skip rate limiting and stay available during shutdown.
@@ -248,10 +279,13 @@ On `SIGTERM`/`SIGINT` (also on an uncaught exception or unhandled rejection, wit
    New requests arriving on open connections get 503 `SERVICE_SHUTTING_DOWN`.
 3. In-flight requests finish, up to `SHUTDOWN_TIMEOUT_MS`; after that, remaining
    connections are destroyed and the process exits with code 1.
-4. Registered shutdown hooks run in reverse order (DB, Redis, queues in future modules).
+4. Shutdown hooks run in reverse registration order: Redis `QUIT`, then MongoDB `close()`
+   (future queue producers close before both).
 5. The process exits by itself once everything is closed, so buffered logs are flushed.
 
-Startup failures (e.g. port in use) are logged as `fatal` and exit with code 1.
+Startup connects MongoDB (bounded retries) and Redis before listening. Startup failures
+(database unavailable, required Redis unavailable, port in use) are logged as `fatal`,
+already-opened connections are closed, and the process exits with code 1.
 
 ## Rate limiting: known limitations
 
@@ -265,14 +299,14 @@ The baseline limiter (`express-rate-limit`, 300 requests / 15 min per IP by defa
 - Stricter per-route limits (login, OTP, checkout) are not defined yet.
 
 `createRateLimiter` accepts a `store`, so a Redis store (e.g. `rate-limit-redis`) can be
-plugged in once Redis exists (Module 03) without changing callers.
+plugged in using the Module 03 Redis client without changing callers (not done yet).
 
 ## Deferred on purpose
 
-| Concern                                 | Arrives in               |
-| --------------------------------------- | ------------------------ |
-| MongoDB connection + readiness check    | Module 03                |
-| Redis, BullMQ, Redis-backed rate limits | Module 03                |
-| Authentication, CSRF, per-route limits  | Authentication module    |
-| Razorpay, Cloudinary, Resend            | Their respective modules |
-| Business modules (events, bookings, …)  | Later modules            |
+| Concern                                | Arrives in                |
+| -------------------------------------- | ------------------------- |
+| Redis-backed rate limits, caching      | Later modules             |
+| BullMQ queues and worker process       | Notifications/jobs module |
+| Authentication, CSRF, per-route limits | Authentication module     |
+| Razorpay, Cloudinary, Resend           | Their respective modules  |
+| Business modules (events, bookings, …) | Later modules             |

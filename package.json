@@ -17,6 +17,10 @@
     "format:check": "prettier --check .",
     "typecheck": "pnpm --filter @eventra/shared build && pnpm --recursive typecheck",
     "test": "pnpm --filter @eventra/shared build && pnpm --recursive --if-present test",
+    "test:infra": "pnpm --filter @eventra/shared build && pnpm --filter @eventra/server test:infra",
+    "infra:up": "docker compose up -d --wait",
+    "infra:down": "docker compose down",
+    "db:indexes": "pnpm --filter @eventra/server db:indexes",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {

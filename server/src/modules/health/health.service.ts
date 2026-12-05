@@ -22,17 +22,18 @@ export class HealthService {
 
   /**
    * Readiness: should a load balancer send traffic here? False while shutting
-   * down or when any registered dependency check fails. With no checks
-   * registered yet, `dependencies` is empty: nothing is claimed about
-   * MongoDB or Redis until those modules register real checks.
+   * down or when any critical dependency check fails. Non-critical failures
+   * are reported in `dependencies` without affecting the status.
    */
   async getReadiness(): Promise<ReadinessStatus> {
     const acceptingRequests = !this.lifecycle.isShuttingDown;
     const dependencies = acceptingRequests ? await this.lifecycle.runReadinessChecks() : {};
-    const allDependenciesUp = Object.values(dependencies).every((d) => d.status === 'up');
+    const criticalDependenciesUp = Object.values(dependencies).every(
+      (d) => d.status === 'up' || !d.critical,
+    );
 
     return {
-      status: acceptingRequests && allDependenciesUp ? 'ready' : 'not_ready',
+      status: acceptingRequests && criticalDependenciesUp ? 'ready' : 'not_ready',
       application: { acceptingRequests },
       dependencies,
       timestamp: new Date().toISOString(),

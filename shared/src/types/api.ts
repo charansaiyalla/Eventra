@@ -62,6 +62,8 @@ export type DependencyStatus = 'up' | 'down';
 
 export interface DependencyCheckResult {
   status: DependencyStatus;
+  /** Whether this dependency being down makes the instance not ready. */
+  critical: boolean;
   responseTimeMs: number;
   /** Safe, non-sensitive reason when the check failed. */
   error?: string;
@@ -74,10 +76,7 @@ export interface ReadinessStatus {
   application: {
     acceptingRequests: boolean;
   };
-  /**
-   * Result of each registered dependency check, keyed by name. Empty until an
-   * integration (MongoDB, Redis, ...) registers a check.
-   */
+  /** Result of each registered dependency check, keyed by name (`mongodb`, `redis`). */
   dependencies: Record<string, DependencyCheckResult>;
   timestamp: string;
 }

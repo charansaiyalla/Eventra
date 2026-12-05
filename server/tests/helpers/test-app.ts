@@ -15,7 +15,16 @@ export function buildTestConfig(
   env: Record<string, string> = {},
   overrides: ConfigOverrides = {},
 ): AppConfig {
-  const base = buildAppConfig(parseEnv({ NODE_ENV: 'test', CLIENT_URL: TEST_CLIENT_URL, ...env }));
+  const base = buildAppConfig(
+    parseEnv({
+      NODE_ENV: 'test',
+      CLIENT_URL: TEST_CLIENT_URL,
+      // Required in production; the HTTP app never connects to them.
+      MONGODB_URI: 'mongodb://127.0.0.1:1/unused',
+      REDIS_URL: 'redis://127.0.0.1:1',
+      ...env,
+    }),
+  );
   return {
     ...base,
     ...overrides,

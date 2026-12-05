@@ -2,6 +2,7 @@ import type { ApiSuccessResponse, HealthStatus, ReadinessStatus } from '@eventra
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 
+import { DependencyUnavailableError } from '../../src/infrastructure/dependency-error.js';
 import { createTestApp } from '../helpers/test-app.js';
 
 describe('GET /api/v1/health', () => {
@@ -67,7 +68,7 @@ describe('GET /api/v1/ready', () => {
     lifecycle.registerReadinessCheck({ name: 'cache', check: () => Promise.resolve() });
     lifecycle.registerReadinessCheck({
       name: 'database',
-      check: () => Promise.reject(new Error('connection refused')),
+      check: () => Promise.reject(new DependencyUnavailableError('database is disconnected')),
     });
 
     const res = await request(app).get('/api/v1/ready').expect(503);
@@ -77,9 +78,40 @@ describe('GET /api/v1/ready', () => {
     expect(body.data.application.acceptingRequests).toBe(true);
     expect(body.data.dependencies.database).toMatchObject({
       status: 'down',
-      error: 'connection refused',
+      critical: true,
+      error: 'database is disconnected',
     });
     expect(body.data.dependencies.cache?.status).toBe('up');
+  });
+
+  it('never exposes raw dependency error messages', async () => {
+    const { app, lifecycle } = createTestApp();
+    lifecycle.registerReadinessCheck({
+      name: 'database',
+      check: () => Promise.reject(new Error('connect ECONNREFUSED 10.0.0.12:27017')),
+    });
+
+    const res = await request(app).get('/api/v1/ready').expect(503);
+
+    expect(res.text).not.toContain('10.0.0.12');
+    expect(
+      (res.body as ApiSuccessResponse<ReadinessStatus>).data.dependencies.database?.error,
+    ).toBe('check failed');
+  });
+
+  it('stays ready when only a non-critical dependency is down', async () => {
+    const { app, lifecycle } = createTestApp();
+    lifecycle.registerReadinessCheck({
+      name: 'cache',
+      critical: false,
+      check: () => Promise.reject(new DependencyUnavailableError('cache is down')),
+    });
+
+    const res = await request(app).get('/api/v1/ready').expect(200);
+    const body = res.body as ApiSuccessResponse<ReadinessStatus>;
+
+    expect(body.data.status).toBe('ready');
+    expect(body.data.dependencies.cache).toMatchObject({ status: 'down', critical: false });
   });
 
   it('returns 503 not_ready once shutdown has begun', async () => {

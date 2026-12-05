@@ -2,6 +2,8 @@ import { createServer, type Server } from 'node:http';
 
 import { createApp } from './app.js';
 import { appConfig } from './config/app.config.js';
+import { loadInfrastructureConfig } from './config/infrastructure.config.js';
+import { Infrastructure } from './infrastructure/infrastructure.js';
 import { AppLifecycle } from './infrastructure/lifecycle/app-lifecycle.js';
 import { logger } from './infrastructure/logging/logger.js';
 
@@ -35,7 +37,7 @@ async function shutdown(reason: string, exitCode: number): Promise<void> {
       await closeHttpServer(server);
       logger.info('HTTP server closed');
     }
-    // Future: MongoDB, Redis and BullMQ register hooks here via lifecycle.registerShutdownHook.
+    // Closes Redis, then MongoDB (and future queue producers first).
     await lifecycle.runShutdownHooks((hook, err) => {
       process.exitCode = 1;
       logger.error({ err, hook: hook.name }, 'Shutdown hook failed');
@@ -52,7 +54,12 @@ async function shutdown(reason: string, exitCode: number): Promise<void> {
 }
 
 async function start(): Promise<void> {
-  // Future: await infrastructure connections (MongoDB, Redis) here, before listening.
+  // Infrastructure first: never accept traffic without a working database.
+  // Hooks are registered before connecting so a partial startup is cleaned up.
+  const infrastructure = new Infrastructure(loadInfrastructureConfig(), logger);
+  infrastructure.registerWith(lifecycle);
+  await infrastructure.connect();
+
   const httpServer = createServer(createApp({ config: appConfig, lifecycle }));
   server = httpServer;
 

@@ -8,41 +8,100 @@ import { z } from 'zod';
  */
 
 /** Treat `KEY=` (empty placeholder in .env) the same as an unset variable. */
-const optional = <T extends z.ZodType>(schema: T) =>
-  z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
+const blankToUndefined = (value: unknown) => (value === '' ? undefined : value);
 
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess(blankToUndefined, schema.optional());
+
+/** `prefault` runs the fallback through the schema (coercion, transforms), unlike `default`. */
 const withDefault = <T extends z.ZodType>(schema: T, fallback: z.input<T>) =>
-  z.preprocess((value) => (value === '' ? undefined : value), schema.default(fallback as never));
+  z.preprocess(blankToUndefined, schema.prefault(fallback as never));
+
+const int = (min: number, max: number) => z.coerce.number().int().min(min).max(max);
+
+const bool = (fallback: boolean) =>
+  withDefault(
+    z.enum(['true', 'false']).transform((value) => value === 'true'),
+    fallback ? 'true' : 'false',
+  );
 
 const secret = (minLength: number) =>
   optional(z.string().min(minLength, `must be at least ${minLength} characters`));
 
-const envSchema = z.object({
-  // --- Required to run the API (all have safe local defaults) -------------
-  NODE_ENV: withDefault(z.enum(['development', 'test', 'production']), 'development'),
-  PORT: withDefault(z.coerce.number().int().min(1).max(65535), 4000),
-  CLIENT_URL: withDefault(z.url({ protocol: /^https?$/ }), 'http://localhost:5173'),
-  LOG_LEVEL: optional(z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])),
+const mongoUri = z
+  .string()
+  .regex(/^mongodb(\+srv)?:\/\/[^\s]+$/, 'must be a mongodb:// or mongodb+srv:// URI');
+const redisUrl = z.url({ protocol: /^rediss?$/, error: 'must be a redis:// or rediss:// URL' });
 
-  /** Number of reverse-proxy hops to trust for client IPs (0 = trust none). */
-  TRUST_PROXY: withDefault(z.coerce.number().int().min(0).max(10), 0),
-  RATE_LIMIT_WINDOW_MS: withDefault(z.coerce.number().int().min(1000), 15 * 60 * 1000),
-  RATE_LIMIT_MAX: withDefault(z.coerce.number().int().min(1), 300),
-  SHUTDOWN_TIMEOUT_MS: withDefault(z.coerce.number().int().min(1000).max(120_000), 10_000),
+/** Local Docker Compose services (see docker-compose.yml). Development only. */
+export const DEVELOPMENT_DEFAULTS = {
+  MONGODB_URI: 'mongodb://127.0.0.1:27018/?replicaSet=rs0',
+  REDIS_URL: 'redis://127.0.0.1:6379',
+} as const;
 
-  // --- Future integrations: optional until their module wires them up -----
-  MONGODB_URI: optional(z.string().regex(/^mongodb(\+srv)?:\/\//, 'must be a mongodb:// URI')),
-  REDIS_URL: optional(z.string().regex(/^rediss?:\/\//, 'must be a redis:// URI')),
-  JWT_ACCESS_SECRET: secret(32),
-  JWT_REFRESH_SECRET: secret(32),
-  RAZORPAY_KEY_ID: optional(z.string().min(1)),
-  RAZORPAY_KEY_SECRET: secret(8),
-  RAZORPAY_WEBHOOK_SECRET: secret(8),
-  CLOUDINARY_CLOUD_NAME: optional(z.string().min(1)),
-  CLOUDINARY_API_KEY: optional(z.string().min(1)),
-  CLOUDINARY_API_SECRET: secret(8),
-  RESEND_API_KEY: secret(8),
-});
+const envSchema = z
+  .object({
+    // --- Core ---------------------------------------------------------------
+    NODE_ENV: withDefault(z.enum(['development', 'test', 'production']), 'development'),
+    PORT: withDefault(int(1, 65535), 4000),
+    CLIENT_URL: withDefault(z.url({ protocol: /^https?$/ }), 'http://localhost:5173'),
+    LOG_LEVEL: optional(z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])),
+
+    /** Number of reverse-proxy hops to trust for client IPs (0 = trust none). */
+    TRUST_PROXY: withDefault(int(0, 10), 0),
+    RATE_LIMIT_WINDOW_MS: withDefault(z.coerce.number().int().min(1000), 15 * 60 * 1000),
+    RATE_LIMIT_MAX: withDefault(z.coerce.number().int().min(1), 300),
+    SHUTDOWN_TIMEOUT_MS: withDefault(int(1000, 120_000), 10_000),
+
+    // --- MongoDB (required outside tests) -------------------------------------
+    MONGODB_URI: optional(mongoUri),
+    /** Database used by the app. Overrides any database path in MONGODB_URI. */
+    DATABASE_NAME: withDefault(
+      z.string().regex(/^[A-Za-z0-9_-]{1,63}$/, 'must be 1-63 letters, digits, _ or -'),
+      'eventra',
+    ),
+    MONGODB_SERVER_SELECTION_TIMEOUT_MS: withDefault(int(500, 60_000), 5_000),
+    MONGODB_CONNECT_TIMEOUT_MS: withDefault(int(500, 60_000), 10_000),
+    MONGODB_MAX_POOL_SIZE: withDefault(int(1, 500), 20),
+    /** Extra connection attempts at startup (exponential backoff) before failing. */
+    MONGODB_STARTUP_RETRIES: withDefault(int(0, 20), 5),
+
+    // --- Redis ------------------------------------------------------------------
+    REDIS_URL: optional(redisUrl),
+    /** When true, the API refuses to start (and is not ready) without Redis. */
+    REDIS_REQUIRED: bool(true),
+    REDIS_CONNECT_TIMEOUT_MS: withDefault(int(500, 60_000), 5_000),
+    /** Reconnect attempts after a lost connection before giving up (no infinite loop). */
+    REDIS_MAX_RECONNECT_ATTEMPTS: withDefault(int(0, 1_000), 20),
+
+    // --- Future integrations: optional until their module wires them up -----
+    JWT_ACCESS_SECRET: secret(32),
+    JWT_REFRESH_SECRET: secret(32),
+    RAZORPAY_KEY_ID: optional(z.string().min(1)),
+    RAZORPAY_KEY_SECRET: secret(8),
+    RAZORPAY_WEBHOOK_SECRET: secret(8),
+    CLOUDINARY_CLOUD_NAME: optional(z.string().min(1)),
+    CLOUDINARY_API_KEY: optional(z.string().min(1)),
+    CLOUDINARY_API_SECRET: secret(8),
+    RESEND_API_KEY: secret(8),
+  })
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV !== 'production') return;
+    // No silent localhost fallbacks in production.
+    for (const key of ['MONGODB_URI', 'REDIS_URL'] as const) {
+      if (!env[key])
+        ctx.addIssue({ code: 'custom', path: [key], message: 'is required in production' });
+    }
+  })
+  .transform((env) =>
+    env.NODE_ENV === 'development'
+      ? {
+          ...env,
+          MONGODB_URI: env.MONGODB_URI ?? DEVELOPMENT_DEFAULTS.MONGODB_URI,
+          REDIS_URL: env.REDIS_URL ?? DEVELOPMENT_DEFAULTS.REDIS_URL,
+        }
+      : env,
+  );
 
 export type Env = z.infer<typeof envSchema>;
 

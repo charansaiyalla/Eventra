@@ -1,5 +1,7 @@
 import type { DependencyCheckResult } from '@eventra/shared';
 
+import { DependencyUnavailableError } from '../dependency-error.js';
+
 /** A readiness probe for an external dependency (MongoDB, Redis, ...). */
 export interface ReadinessCheck {
   name: string;
@@ -7,6 +9,11 @@ export interface ReadinessCheck {
   check: () => Promise<void>;
   /** Maximum time to wait before the check counts as failed. */
   timeoutMs?: number;
+  /**
+   * Critical dependencies (default) make the instance not ready when down.
+   * Non-critical ones are reported but do not affect readiness.
+   */
+  critical?: boolean;
 }
 
 /** Cleanup that must run after the HTTP server stops (close DB pools, queues, ...). */
@@ -20,7 +27,10 @@ const DEFAULT_CHECK_TIMEOUT_MS = 2_000;
 function withTimeout(promise: Promise<void>, timeoutMs: number): Promise<void> {
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`timed out after ${timeoutMs}ms`)), timeoutMs);
+    timer = setTimeout(
+      () => reject(new DependencyUnavailableError(`timed out after ${timeoutMs}ms`)),
+      timeoutMs,
+    );
   });
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
@@ -56,20 +66,23 @@ export class AppLifecycle {
 
   async runReadinessChecks(): Promise<Record<string, DependencyCheckResult>> {
     const entries = await Promise.all(
-      this.readinessChecks.map(async ({ name, check, timeoutMs }) => {
+      this.readinessChecks.map(async ({ name, check, timeoutMs, critical = true }) => {
         const startedAt = performance.now();
         try {
           await withTimeout(check(), timeoutMs ?? DEFAULT_CHECK_TIMEOUT_MS);
           const result: DependencyCheckResult = {
             status: 'up',
+            critical,
             responseTimeMs: Math.round(performance.now() - startedAt),
           };
           return [name, result] as const;
         } catch (err) {
           const result: DependencyCheckResult = {
             status: 'down',
+            critical,
             responseTimeMs: Math.round(performance.now() - startedAt),
-            error: err instanceof Error ? err.message : 'check failed',
+            // Only messages written to be public; driver errors can name hosts.
+            error: err instanceof DependencyUnavailableError ? err.message : 'check failed',
           };
           return [name, result] as const;
         }

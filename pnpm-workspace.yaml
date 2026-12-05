@@ -6,3 +6,7 @@ packages:
 # pnpm v10 blocks dependency install scripts by default; allow only what the toolchain needs.
 onlyBuiltDependencies:
   - esbuild
+
+# Optional native accelerator for msgpackr (BullMQ). Pure-JS fallback is used instead.
+ignoredBuiltDependencies:
+  - msgpackr-extract

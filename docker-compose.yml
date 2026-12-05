@@ -1,0 +1,86 @@
+# Local development infrastructure for Eventra (MongoDB replica set + Redis).
+# The API and web client run on the host with `pnpm dev`; only stateful
+# services run here. Not for production use.
+#
+#   docker compose up -d        start (waits for health checks with --wait)
+#   docker compose ps           status / health
+#   docker compose down         stop (data is kept in named volumes)
+#   docker compose down -v      stop AND delete all local data
+#
+# Ports are published on 127.0.0.1 only, so nothing is reachable from the
+# network. Override them in a root .env file (see .env.example).
+
+name: eventra
+
+services:
+  mongo:
+    image: mongo:8.0
+    restart: unless-stopped
+    # A single-node replica set: required for multi-document transactions.
+    # mongod listens on the same port inside and outside the container so the
+    # replica set member address (127.0.0.1:<port>) is valid from the host.
+    command:
+      [
+        'mongod',
+        '--replSet',
+        '${MONGO_REPLICA_SET:-rs0}',
+        '--bind_ip_all',
+        '--port',
+        '${MONGO_PORT:-27018}',
+      ]
+    environment:
+      MONGO_PORT: ${MONGO_PORT:-27018}
+      MONGO_REPLICA_SET: ${MONGO_REPLICA_SET:-rs0}
+    ports:
+      - '127.0.0.1:${MONGO_PORT:-27018}:${MONGO_PORT:-27018}'
+    volumes:
+      - mongo-data:/data/db
+      - mongo-config:/data/configdb
+    networks:
+      - eventra-internal
+    # Initializes the replica set on first start (idempotent), then reports
+    # healthy only once this node is a writable PRIMARY, so transactions work
+    # as soon as the container is healthy.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --port $${MONGO_PORT} --quiet --eval "
+          try { rs.status() } catch (e) {
+            if (e.codeName !== 'NotYetInitialized') throw e;
+            rs.initiate({ _id: '$${MONGO_REPLICA_SET}', members: [{ _id: 0, host: '127.0.0.1:$${MONGO_PORT}' }] });
+          }
+          if (!db.hello().isWritablePrimary) quit(1);"
+      interval: 5s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+      start_interval: 2s
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    # AOF persistence keeps queued jobs across restarts. BullMQ requires
+    # maxmemory-policy noeviction so job keys are never evicted.
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    ports:
+      - '127.0.0.1:${REDIS_PORT:-6379}:6379'
+    volumes:
+      - redis-data:/data
+    networks:
+      - eventra-internal
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+volumes:
+  mongo-data:
+  mongo-config:
+  redis-data:
+
+networks:
+  eventra-internal:
+    driver: bridge
