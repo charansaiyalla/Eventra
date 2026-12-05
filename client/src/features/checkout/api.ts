@@ -59,6 +59,8 @@ export function useBooking(bookingId: string) {
   return useQuery({
     queryKey: checkoutKeys.booking(bookingId),
     queryFn: ({ signal }) => bookingsApi.get(bookingId, signal),
+    // While a payment is being verified, keep asking the server (it is authoritative).
+    refetchInterval: (query) => (query.state.data?.paymentStatus === 'pending' ? 3_000 : false),
   });
 }
 

@@ -28,6 +28,7 @@ import {
   createEventBookingsRouter,
 } from '../modules/bookings/bookings.routes.js';
 import { createCustomerRouter } from '../modules/customers/customers.routes.js';
+import { createPaymentsRouter } from '../modules/payments/payments.routes.js';
 import { createReservationsRouter } from '../modules/reservations/reservations.routes.js';
 import { createTicketsRouter } from '../modules/tickets/tickets.routes.js';
 import { createVenuesRouter } from '../modules/venues/venues.routes.js';
@@ -133,6 +134,14 @@ export function createApiRouter({ config, lifecycle, services }: ApiRouterDeps):
     authenticate: services.authenticate,
     rateLimitsEnabled: config.auth.rateLimitsEnabled,
   });
+  // Payments first: it owns /bookings/:id/payment-* and the public webhook.
+  router.use(
+    createPaymentsRouter({
+      payments: services.payments,
+      authenticate: services.authenticate,
+      rateLimitsEnabled: config.auth.rateLimitsEnabled,
+    }),
+  );
   router.use('/checkout', bookingRouters.checkout);
   router.use('/bookings', bookingRouters.bookings);
   router.use(

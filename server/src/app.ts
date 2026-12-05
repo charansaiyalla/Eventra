@@ -1,5 +1,5 @@
 import cookieParser from 'cookie-parser';
-import express, { type Express } from 'express';
+import express, { type Express, type Request } from 'express';
 
 import { appConfig, type AppConfig } from './config/app.config.js';
 import { AppLifecycle } from './infrastructure/lifecycle/app-lifecycle.js';
@@ -9,6 +9,7 @@ import { createErrorMiddleware } from './middleware/error.middleware.js';
 import { notFoundMiddleware } from './middleware/not-found.middleware.js';
 import { requestIdMiddleware } from './middleware/request-id.middleware.js';
 import { securityMiddleware } from './middleware/security.middleware.js';
+import { RAZORPAY_WEBHOOK_PATH } from './modules/payments/payments.routes.js';
 import { createApiRouter } from './routes/index.js';
 import { createServices, type Services } from './services.js';
 
@@ -40,7 +41,18 @@ export function createApp({
   app.use(requestLogger);
   app.use(securityMiddleware);
   app.use(createCorsMiddleware(config));
-  app.use(express.json({ limit: config.bodyLimit }));
+  app.use(
+    express.json({
+      limit: config.bodyLimit,
+      // Webhook signatures are computed over the exact bytes received, so keep
+      // them for that one route (and nowhere else, to avoid holding copies).
+      verify: (req, _res, buf) => {
+        if (req.url?.split('?')[0]?.endsWith(RAZORPAY_WEBHOOK_PATH)) {
+          (req as Request).rawBody = Buffer.from(buf);
+        }
+      },
+    }),
+  );
   // Only the refresh-token cookie is read; no signed cookies are used.
   app.use(cookieParser());
 

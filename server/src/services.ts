@@ -10,6 +10,7 @@ import type { EmailDispatcher } from './infrastructure/email/email.types.js';
 import type { MaintenanceTask } from './jobs/maintenance.js';
 import { logger as defaultLogger } from './infrastructure/logging/logger.js';
 import { MediaService } from './infrastructure/media/cloudinary.js';
+import { HttpRazorpayGateway, type PaymentGateway } from './infrastructure/payments/razorpay.js';
 import { createAuthenticate } from './middleware/authenticate.middleware.js';
 import { AuditService } from './modules/audit/audit.service.js';
 import { AuthService } from './modules/auth/auth.service.js';
@@ -23,6 +24,9 @@ import { DashboardService } from './modules/customers/dashboard.service.js';
 import { WishlistService } from './modules/customers/wishlist.service.js';
 import { EventSearchService } from './modules/marketplace/event-search.service.js';
 import { MarketplaceService } from './modules/marketplace/marketplace.service.js';
+import { registerCommerceNotifications } from './modules/notifications/commerce-notifications.js';
+import { OutboxService } from './modules/outbox/outbox.service.js';
+import { PaymentsService } from './modules/payments/payments.service.js';
 import { PublicEventsService } from './modules/marketplace/public-events.service.js';
 import {
   createReservationExpiryWorker,
@@ -71,6 +75,8 @@ export interface Services {
   reservations: ReservationsService;
   coupons: CouponsService;
   bookings: BookingsService;
+  outbox: OutboxService;
+  payments: PaymentsService;
   /** Periodic sweeps contributed by feature modules (see jobs/maintenance.ts). */
   maintenanceTasks: MaintenanceTask[];
   /** Extra BullMQ workers contributed by feature modules (created in the worker process). */
@@ -90,6 +96,8 @@ export interface ServiceOverrides {
   media?: MediaService;
   /** Reservation expiry scheduling (BullMQ in the API when Redis is up). */
   expiryScheduler?: ExpiryScheduler;
+  /** Replaces the Razorpay client (tests). `null` disables payments. */
+  paymentGateway?: PaymentGateway | null;
 }
 
 export function createServices(config: AppConfig, overrides: ServiceOverrides = {}): Services {
@@ -162,7 +170,39 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
     logger.child({ component: 'bookings' }),
     dashboard,
   );
+  const outbox = new OutboxService(logger.child({ component: 'outbox' }));
+  bookings.setOutbox(outbox);
+  registerCommerceNotifications(outbox, email, config.clientUrl);
+  const gateway =
+    overrides.paymentGateway !== undefined
+      ? overrides.paymentGateway
+      : config.payments.razorpay
+        ? new HttpRazorpayGateway(
+            config.payments.razorpay.keyId,
+            config.payments.razorpay.keySecret,
+          )
+        : null;
+  const payments = new PaymentsService(
+    config.payments,
+    gateway,
+    bookings,
+    outbox,
+    audit,
+    logger.child({ component: 'payments' }),
+  );
   maintenanceTasks.push(
+    {
+      // After-commit side effects (emails, refunds); retried with backoff.
+      name: 'outbox-dispatch',
+      intervalMs: 15_000,
+      run: (now) => outbox.dispatchDue(now),
+    },
+    {
+      // Missing / delayed webhooks, uncertain provider responses.
+      name: 'payment-reconcile',
+      intervalMs: 2 * 60_000,
+      run: (now) => payments.reconcile(now),
+    },
     {
       name: 'booking-expiry',
       intervalMs: 60_000,
@@ -202,6 +242,8 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
     reservations,
     coupons,
     bookings,
+    outbox,
+    payments,
     maintenanceTasks,
     workers: [
       (redis, workerLogger) =>

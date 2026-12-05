@@ -7,6 +7,8 @@ import {
   CouponModel,
   CouponRedemptionModel,
 } from '../../../modules/coupons/coupon.model.js';
+import { OutboxMessageModel } from '../../../modules/outbox/outbox.service.js';
+import { PaymentModel, WebhookEventModel } from '../../../modules/payments/payment.model.js';
 import { WishlistItemModel } from '../../../modules/customers/wishlist.model.js';
 import { EventModel } from '../../../modules/events/event.model.js';
 import { MediaDeletionModel } from '../../../modules/media/media-deletion.model.js';
@@ -47,4 +49,7 @@ export const indexedModels: readonly IndexedModel[] = [
   CouponModel,
   CouponRedemptionModel,
   CouponCustomerUseModel,
+  PaymentModel,
+  WebhookEventModel,
+  OutboxMessageModel,
 ];

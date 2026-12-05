@@ -12,6 +12,8 @@ declare global {
       rateLimit?: RateLimitInfo;
       /** Set by the authenticate middleware on protected routes. */
       auth?: AuthContext;
+      /** Exact request bytes, kept only for webhook signature verification. */
+      rawBody?: Buffer;
       /** Set by `authorize()` on organization routes. */
       organization?: OrganizationContext;
     }

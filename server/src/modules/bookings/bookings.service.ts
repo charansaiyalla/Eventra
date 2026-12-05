@@ -21,6 +21,7 @@ import { isDuplicateKey, paginationMeta, toObjectId } from '../../utils/mongo.js
 import type { RequestContext } from '../../utils/request-context.js';
 import type { AuditService } from '../audit/audit.service.js';
 import type { CouponsService } from '../coupons/coupons.service.js';
+import type { OutboxService } from '../outbox/outbox.service.js';
 import { CouponError } from '../coupons/coupons.service.js';
 import type { DashboardService } from '../customers/dashboard.service.js';
 import { EventModel } from '../events/event.model.js';
@@ -74,6 +75,8 @@ export type ConfirmOutcome =
  * per reservation group, enforced by a unique index, makes retries idempotent.
  */
 export class BookingsService {
+  private outbox: OutboxService | null = null;
+
   constructor(
     private readonly config: CommerceConfig,
     private readonly reservations: ReservationsService,
@@ -86,6 +89,11 @@ export class BookingsService {
       upcoming: (userId, limit) => this.upcomingForDashboard(userId, limit),
       recentActivity: (userId, limit) => this.recentActivity(userId, limit),
     });
+  }
+
+  /** After-commit side effects (confirmation emails) go through the outbox. */
+  setOutbox(outbox: OutboxService): void {
+    this.outbox = outbox;
   }
 
   // --- Serialization -------------------------------------------------------------------
@@ -324,6 +332,12 @@ export class BookingsService {
             });
           }
           await this.coupons.redeemInSession(session, bookingId);
+          await this.outbox?.enqueue(
+            session,
+            'email.booking_confirmed',
+            { bookingId: bookingId.toString() },
+            `booking-confirmed:${bookingId.toString()}`,
+          );
         }
       });
     } catch (err) {

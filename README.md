@@ -42,6 +42,8 @@ infra config), `.github/` (CI workflows).
   [docs/reservations.md](docs/reservations.md)
 - Bookings, checkout, coupons, money rules:
   [docs/bookings.md](docs/bookings.md)
+- Razorpay payments, webhooks, reconciliation (and manual setup):
+  [docs/payments.md](docs/payments.md)
 
 ## Prerequisites
 

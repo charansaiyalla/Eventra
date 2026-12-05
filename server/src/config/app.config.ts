@@ -35,6 +35,8 @@ export interface AppConfig {
   /** Cloudinary, enabled only when all three credentials are configured. */
   media: { cloudinary?: { cloudName: string; apiKey: string; apiSecret: string } };
   commerce: CommerceConfig;
+  /** Razorpay: payments are enabled only when key id and secret are configured. */
+  payments: { razorpay?: { keyId: string; keySecret: string; webhookSecret?: string } };
 }
 
 export interface CommerceConfig {
@@ -109,6 +111,18 @@ export function buildAppConfig(source: Env): AppConfig {
       delivery: source.EMAIL_DELIVERY,
     },
     google: { clientId: source.GOOGLE_CLIENT_ID },
+    payments: {
+      razorpay:
+        source.RAZORPAY_KEY_ID && source.RAZORPAY_KEY_SECRET
+          ? {
+              keyId: source.RAZORPAY_KEY_ID,
+              keySecret: source.RAZORPAY_KEY_SECRET,
+              ...(source.RAZORPAY_WEBHOOK_SECRET && {
+                webhookSecret: source.RAZORPAY_WEBHOOK_SECRET,
+              }),
+            }
+          : undefined,
+    },
     commerce: {
       reservationTtlMs: source.RESERVATION_TTL_MINUTES * 60_000,
       taxBps: source.BOOKING_TAX_BPS,
