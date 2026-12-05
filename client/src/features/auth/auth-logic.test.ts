@@ -4,27 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { queryClient } from '@/app/query-client';
 import { ApiError } from '@/lib/api/api-error';
 import { useAuthStore } from '@/stores/auth-store';
+import { testSession } from '@/test/fixtures';
 
 import { authApi } from './api';
 import { estimatePasswordStrength } from './password-strength';
 import { safeRedirectPath } from './redirect';
 import { refreshSession, resetSessionStateForTests, restoreSession } from './session';
 
-const session = (token: string): AuthSessionResponse => ({
-  accessToken: token,
-  expiresIn: 900,
-  user: {
-    id: 'u1',
-    name: 'Asha',
-    email: 'asha@example.com',
-    emailVerified: true,
-    status: 'active',
-    platformRole: 'user',
-    hasPassword: true,
-    googleLinked: false,
-    createdAt: '2026-01-01T00:00:00.000Z',
-  },
-});
+const session = (token: string): AuthSessionResponse => testSession(token, { name: 'Asha' });
 
 const apiError = (code: string) => new ApiError({ message: code, status: 401, code });
 

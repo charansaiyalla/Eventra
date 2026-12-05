@@ -1,4 +1,4 @@
-import type { RouteObject } from 'react-router';
+import { Navigate, type RouteObject } from 'react-router';
 
 import { PageLoader } from '@/components/feedback/states';
 import { RouteErrorBoundary } from '@/components/feedback/RouteErrorBoundary';
@@ -80,12 +80,29 @@ const authRoutes: RouteObject[] = [
     })),
   },
   {
+    path: '/confirm-email',
+    ...authPage('Confirm new email', async () => ({
+      Component: (await import('@/features/account/pages/ConfirmEmailChangePage'))
+        .ConfirmEmailChangePage,
+    })),
+  },
+  {
     path: '/reset-password',
     ...authPage('Choose a new password', async () => ({
       Component: (await import('@/features/auth/pages/ResetPasswordPage')).ResetPasswordPage,
     })),
   },
 ];
+
+const settings = (
+  path: string,
+  title: string,
+  load: () => Promise<{ Component: React.ComponentType }>,
+): RouteObject => ({
+  path,
+  handle: handle({ title, breadcrumb: title }),
+  lazy: load,
+});
 
 const customerRoutes: RouteObject[] = [
   {
@@ -94,6 +111,48 @@ const customerRoutes: RouteObject[] = [
     lazy: async () => ({
       Component: (await import('@/features/shell/area-pages')).CustomerHomePage,
     }),
+  },
+  {
+    path: 'profile',
+    handle: handle({ breadcrumb: 'Profile' }),
+    children: [
+      {
+        index: true,
+        handle: handle({ title: 'Profile' }),
+        lazy: async () => ({
+          Component: (await import('@/features/account/pages/ProfilePage')).ProfilePage,
+        }),
+      },
+      {
+        path: 'edit',
+        handle: handle({ title: 'Edit profile', breadcrumb: 'Edit' }),
+        lazy: async () => ({
+          Component: (await import('@/features/account/pages/EditProfilePage')).EditProfilePage,
+        }),
+      },
+    ],
+  },
+  {
+    path: 'settings',
+    handle: handle({ breadcrumb: 'Settings' }),
+    lazy: async () => ({
+      Component: (await import('@/features/account/settings/SettingsLayout')).SettingsLayout,
+    }),
+    children: [
+      { index: true, element: <Navigate to="personal" replace /> },
+      settings('personal', 'Personal', async () => ({
+        Component: (await import('@/features/account/settings/PersonalSettings')).PersonalSettings,
+      })),
+      settings('security', 'Security', async () => ({
+        Component: (await import('@/features/account/settings/SecuritySettings')).SecuritySettings,
+      })),
+      settings('sessions', 'Sessions', async () => ({
+        Component: (await import('@/features/account/settings/SessionsSettings')).SessionsSettings,
+      })),
+      settings('account', 'Account', async () => ({
+        Component: (await import('@/features/account/settings/AccountSettings')).AccountSettings,
+      })),
+    ],
   },
 ];
 

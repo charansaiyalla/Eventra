@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { apiClient } from '@/lib/api/api-client';
 import { useAuthStore } from '@/stores/auth-store';
+import { testSession } from '@/test/fixtures';
 import { renderRoutes } from '@/test/render';
 
 import { routes } from './routes';
@@ -20,21 +21,7 @@ afterEach(() => {
 });
 
 function signInAs(platformRole: 'user' | 'super_admin' = 'user') {
-  useAuthStore.getState().setSession({
-    accessToken: 'test-token',
-    expiresIn: 900,
-    user: {
-      id: 'u1',
-      name: 'Asha Verma',
-      email: 'asha@example.com',
-      emailVerified: true,
-      status: 'active',
-      platformRole,
-      hasPassword: true,
-      googleLinked: false,
-      createdAt: '2026-01-01T00:00:00.000Z',
-    },
-  });
+  useAuthStore.getState().setSession(testSession('test-token', { platformRole }));
 }
 
 describe('routing', () => {

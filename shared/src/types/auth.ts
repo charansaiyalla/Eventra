@@ -11,6 +11,12 @@ export interface AuthUser {
   platformRole: PlatformRole;
   hasPassword: boolean;
   googleLinked: boolean;
+  /** Image URL built by the API from a stored reference; null when unset. */
+  avatarUrl: string | null;
+  phone: string | null;
+  city: string | null;
+  countryCode: string | null;
+  bio: string | null;
   createdAt: string;
 }
 
@@ -31,4 +37,25 @@ export interface SessionSummary {
   createdAt: string;
   lastUsedAt: string;
   expiresAt: string;
+}
+
+/** Fields a user may change on their own profile. Everything else is protected. */
+export interface ProfileUpdate {
+  name?: string;
+  phone?: string | null;
+  city?: string | null;
+  countryCode?: string | null;
+  bio?: string | null;
+}
+
+/** Signed parameters for a direct browser upload to Cloudinary. */
+export interface AvatarUploadSignature {
+  uploadUrl: string;
+  apiKey: string;
+  timestamp: number;
+  signature: string;
+  folder: string;
+  publicId: string;
+  allowedFormats: string;
+  maxBytes: number;
 }

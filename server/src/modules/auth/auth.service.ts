@@ -65,6 +65,7 @@ export class AuthService {
     return toAuthUser(user, {
       hasPassword: Boolean(user.passwordHash),
       googleLinked: Boolean(user.googleId),
+      cloudName: this.config.media.cloudinary?.cloudName,
     });
   }
 

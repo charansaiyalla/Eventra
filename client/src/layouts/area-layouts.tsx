@@ -1,4 +1,4 @@
-import { LayoutDashboard } from 'lucide-react';
+import { LayoutDashboard, Settings, User } from 'lucide-react';
 
 import { UserMenu } from '@/features/auth/components/UserMenu';
 
@@ -12,7 +12,11 @@ import type { NavSection } from './nav';
 
 const customerNav: NavSection[] = [
   {
-    items: [{ label: 'Overview', to: '/account', icon: LayoutDashboard, end: true }],
+    items: [
+      { label: 'Overview', to: '/account', icon: LayoutDashboard, end: true },
+      { label: 'Profile', to: '/account/profile', icon: User },
+      { label: 'Settings', to: '/account/settings', icon: Settings },
+    ],
   },
 ];
 

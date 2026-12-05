@@ -20,6 +20,8 @@ infra config), `.github/` (CI workflows).
   [docs/frontend.md](docs/frontend.md)
 - Authentication, sessions, tokens, cookies/CSRF, Google Login, email:
   [docs/authentication.md](docs/authentication.md)
+- User profile, email/password change, sessions, account deletion:
+  [docs/accounts.md](docs/accounts.md)
 
 ## Prerequisites
 
@@ -82,7 +84,7 @@ Each app has its own `.env.example`. Real `.env` files are git-ignored.
 | `REDIS_URL`, `REDIS_REQUIRED`, `REDIS_*` timeouts/retries                                  | Used now; URL required in prod     |
 | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, token TTLs, cookie settings, `GOOGLE_CLIENT_ID` | Used now; secrets required in prod |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`                        | Optional; payments module          |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`                     | Optional; media module             |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`                     | Optional; enables profile photos   |
 | `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_DELIVERY`                                           | Used now; required in production   |
 
 **Client (`client/.env`)** — public values only, bundled into the browser:

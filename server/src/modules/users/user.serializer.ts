@@ -1,6 +1,8 @@
 import type { AuthUser } from '@eventra/shared';
 import type { Types } from 'mongoose';
 
+import { buildImageUrl } from '../../infrastructure/media/cloudinary.js';
+
 import type { User } from './user.model.js';
 
 type SerializableUser = User & {
@@ -16,7 +18,7 @@ type SerializableUser = User & {
  */
 export function toAuthUser(
   user: SerializableUser,
-  options: { hasPassword: boolean; googleLinked: boolean },
+  options: { hasPassword: boolean; googleLinked: boolean; cloudName?: string },
 ): AuthUser {
   return {
     id: user._id.toString(),
@@ -27,6 +29,11 @@ export function toAuthUser(
     platformRole: user.platformRole,
     hasPassword: options.hasPassword,
     googleLinked: options.googleLinked,
+    avatarUrl: buildImageUrl(options.cloudName, user.avatar),
+    phone: user.phone ?? null,
+    city: user.city ?? null,
+    countryCode: user.countryCode ?? null,
+    bio: user.bio ?? null,
     createdAt: user.createdAt.toISOString(),
   };
 }

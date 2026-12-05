@@ -32,6 +32,8 @@ export interface AppConfig {
   auth: AuthConfig;
   email: EmailConfig;
   google: { clientId?: string };
+  /** Cloudinary, enabled only when all three credentials are configured. */
+  media: { cloudinary?: { cloudName: string; apiKey: string; apiSecret: string } };
 }
 
 export interface AuthConfig {
@@ -99,6 +101,16 @@ export function buildAppConfig(source: Env): AppConfig {
       delivery: source.EMAIL_DELIVERY,
     },
     google: { clientId: source.GOOGLE_CLIENT_ID },
+    media: {
+      cloudinary:
+        source.CLOUDINARY_CLOUD_NAME && source.CLOUDINARY_API_KEY && source.CLOUDINARY_API_SECRET
+          ? {
+              cloudName: source.CLOUDINARY_CLOUD_NAME,
+              apiKey: source.CLOUDINARY_API_KEY,
+              apiSecret: source.CLOUDINARY_API_SECRET,
+            }
+          : undefined,
+    },
   };
 }
 

@@ -7,6 +7,7 @@ import { createShutdownMiddleware } from '../middleware/shutdown.middleware.js';
 import { createAuthRouter } from '../modules/auth/auth.routes.js';
 import { createExamplesRouter } from '../modules/examples/examples.routes.js';
 import { createHealthRouter } from '../modules/health/health.routes.js';
+import { createUsersRouter } from '../modules/users/users.routes.js';
 import type { Services } from '../services.js';
 
 interface ApiRouterDeps {
@@ -39,6 +40,15 @@ export function createApiRouter({ config, lifecycle, services }: ApiRouterDeps):
       config,
       auth: services.auth,
       sessions: services.sessions,
+      authenticate: services.authenticate,
+    }),
+  );
+  router.use(
+    '/users',
+    createUsersRouter({
+      config,
+      auth: services.auth,
+      accounts: services.accounts,
       authenticate: services.authenticate,
     }),
   );

@@ -6,6 +6,7 @@ import { createDirectDispatcher } from './infrastructure/email/create-email.js';
 import { EmailService } from './infrastructure/email/email.service.js';
 import type { EmailDispatcher } from './infrastructure/email/email.types.js';
 import { logger as defaultLogger } from './infrastructure/logging/logger.js';
+import { MediaService } from './infrastructure/media/cloudinary.js';
 import { createAuthenticate } from './middleware/authenticate.middleware.js';
 import { AuditService } from './modules/audit/audit.service.js';
 import { AuthService } from './modules/auth/auth.service.js';
@@ -15,6 +16,7 @@ import {
 } from './modules/auth/google-verifier.js';
 import { SessionService } from './modules/auth/session.service.js';
 import { VerificationTokenService } from './modules/auth/verification-token.service.js';
+import { AccountService } from './modules/users/account.service.js';
 
 /** Application services, built once per app. Tests replace external edges (email, Google). */
 export interface Services {
@@ -25,6 +27,8 @@ export interface Services {
   verificationTokens: VerificationTokenService;
   auth: AuthService;
   authenticate: RequestHandler;
+  media: MediaService;
+  accounts: AccountService;
 }
 
 export interface ServiceOverrides {
@@ -52,8 +56,21 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
     logger.child({ component: 'auth' }),
   );
 
+  const media = new MediaService(config.media);
+  const accounts = new AccountService(
+    config,
+    auth,
+    sessions,
+    verificationTokens,
+    email,
+    media,
+    audit,
+  );
+
   return {
     logger,
+    media,
+    accounts,
     audit,
     email,
     sessions,

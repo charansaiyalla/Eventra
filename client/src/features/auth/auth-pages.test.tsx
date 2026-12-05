@@ -7,25 +7,12 @@ import { routes } from '@/app/routes';
 import { apiClient } from '@/lib/api/api-client';
 import { ApiError } from '@/lib/api/api-error';
 import { useAuthStore } from '@/stores/auth-store';
+import { testSession } from '@/test/fixtures';
 import { renderRoutes } from '@/test/render';
 
 import { authApi } from './api';
 
-const session: AuthSessionResponse = {
-  accessToken: 'access-1',
-  expiresIn: 900,
-  user: {
-    id: 'u1',
-    name: 'Asha Verma',
-    email: 'asha@example.com',
-    emailVerified: true,
-    status: 'active',
-    platformRole: 'user',
-    hasPassword: true,
-    googleLinked: false,
-    createdAt: '2026-01-01T00:00:00.000Z',
-  },
-};
+const session: AuthSessionResponse = testSession();
 
 const TOKEN = 'T'.repeat(43);
 

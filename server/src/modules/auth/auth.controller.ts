@@ -186,7 +186,10 @@ export class AuthController {
   authConfig = (req: Request, res: Response) => {
     sendSuccess(req, res, {
       message: 'Auth configuration',
-      data: { googleEnabled: this.auth.googleEnabled },
+      data: {
+        googleEnabled: this.auth.googleEnabled,
+        avatarUploadsEnabled: Boolean(this.config.media.cloudinary),
+      },
     });
   };
 }
