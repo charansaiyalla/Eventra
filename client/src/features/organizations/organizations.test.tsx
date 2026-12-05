@@ -1,9 +1,4 @@
-import {
-  ALL_PERMISSIONS,
-  type Organization,
-  type OrganizationSummary,
-  type Permission,
-} from '@eventra/shared';
+import { ALL_PERMISSIONS, type OrganizationSummary } from '@eventra/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,64 +9,10 @@ import { apiClient } from '@/lib/api/api-client';
 import { ApiError } from '@/lib/api/api-error';
 import { useAuthStore } from '@/stores/auth-store';
 import { useOrganizationStore } from '@/stores/organization-store';
-import { testSession } from '@/test/fixtures';
+import { testOrganization as organization, testSession } from '@/test/fixtures';
 import { renderRoutes } from '@/test/render';
 
 import { orgApi } from './api';
-
-function organization(
-  permissions: Permission[],
-  overrides: Partial<Organization> = {},
-): Organization {
-  return {
-    id: 'o1',
-    name: 'Midnight Sound',
-    slug: 'midnight-sound',
-    description: 'Late-night electronic events',
-    logoUrl: null,
-    coverImageUrl: null,
-    contactEmail: 'hello@midnight.example',
-    contactPhone: null,
-    website: null,
-    address: {
-      line1: null,
-      line2: null,
-      city: 'Hyderabad',
-      state: null,
-      postalCode: null,
-      countryCode: 'IN',
-    },
-    socialLinks: { instagram: null, x: null, facebook: null, linkedin: null, youtube: null },
-    status: 'active',
-    verification: {
-      status: 'unverified',
-      submittedAt: null,
-      reviewedAt: null,
-      rejectionReason: null,
-      legalName: null,
-      registrationNumber: null,
-    },
-    settings: {
-      visibility: 'public',
-      timezone: 'Asia/Kolkata',
-      currency: 'INR',
-      notifications: { teamChanges: true, bookingAlerts: true, weeklySummary: false },
-    },
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
-    membership: {
-      membershipId: 'm1',
-      role: {
-        id: 'r1',
-        key: permissions.length === ALL_PERMISSIONS.length ? 'owner' : 'checkin_staff',
-        name: 'Role',
-      },
-      permissions,
-      isOwner: permissions.length === ALL_PERMISSIONS.length,
-    },
-    ...overrides,
-  };
-}
 
 const summary = (id: string, name: string): OrganizationSummary => ({
   id,

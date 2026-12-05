@@ -11,6 +11,7 @@ import {
   createAdminOrganizationsRouter,
   createOrganizationsRouter,
 } from '../modules/organizations/organizations.routes.js';
+import { createInvitationsRouter, createTeamRouter } from '../modules/organizations/team.routes.js';
 import { createUsersRouter } from '../modules/users/users.routes.js';
 import type { Services } from '../services.js';
 
@@ -56,6 +57,13 @@ export function createApiRouter({ config, lifecycle, services }: ApiRouterDeps):
       authenticate: services.authenticate,
     }),
   );
+  const teamDeps = {
+    config,
+    team: services.team,
+    roles: services.roles,
+    authenticate: services.authenticate,
+  };
+  router.use('/invitations', createInvitationsRouter(teamDeps));
   router.use(
     '/organizations',
     createOrganizationsRouter({
@@ -63,6 +71,9 @@ export function createApiRouter({ config, lifecycle, services }: ApiRouterDeps):
       authenticate: services.authenticate,
     }),
   );
+  // After the organizations router, so its public routes (e.g. /public/:slug)
+  // match first; unmatched /organizations/:organizationId/* paths fall through here.
+  router.use('/organizations/:organizationId', services.authenticate, createTeamRouter(teamDeps));
   router.use(
     '/admin/organizations',
     createAdminOrganizationsRouter({

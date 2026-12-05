@@ -1,4 +1,4 @@
-import { Building2, LayoutDashboard, Plus, Settings, ShieldCheck, User } from 'lucide-react';
+import { Building2, LayoutDashboard, Plus, Settings, ShieldCheck, User, Users } from 'lucide-react';
 
 import { UserMenu } from '@/features/auth/components/UserMenu';
 import { OrganizationSwitcher } from '@/features/organizations/components/OrganizationSwitcher';
@@ -40,6 +40,7 @@ function organizerNav(organizationId: string | null): NavSection[] {
       title: 'Organization',
       items: [
         { label: 'Overview', to: base, icon: Building2, end: true },
+        { label: 'Team', to: `${base}/team`, icon: Users },
         { label: 'Settings', to: `${base}/settings`, icon: Settings },
         { label: 'Verification', to: `${base}/verification`, icon: ShieldCheck },
       ],

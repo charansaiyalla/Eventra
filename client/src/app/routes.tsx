@@ -87,6 +87,12 @@ const authRoutes: RouteObject[] = [
     })),
   },
   {
+    path: '/invitations/accept',
+    ...authPage('Team invitation', async () => ({
+      Component: (await import('@/features/team/pages/AcceptInvitationPage')).AcceptInvitationPage,
+    })),
+  },
+  {
     path: '/reset-password',
     ...authPage('Choose a new password', async () => ({
       Component: (await import('@/features/auth/pages/ResetPasswordPage')).ResetPasswordPage,
@@ -236,6 +242,42 @@ const organizerRoutes: RouteObject[] = [
           'Verification',
           'Verification',
         ),
+      },
+      {
+        path: 'team',
+        handle: handle({ breadcrumb: 'Team' }),
+        children: [
+          {
+            index: true,
+            ...orgPage(
+              async () => ({
+                Component: (await import('@/features/team/pages/TeamPage')).TeamPage,
+              }),
+              'Team',
+            ),
+          },
+          {
+            path: 'roles',
+            ...orgPage(
+              async () => ({
+                Component: (await import('@/features/team/pages/RolesPage')).RolesPage,
+              }),
+              'Roles',
+              'Roles',
+            ),
+          },
+          {
+            path: 'members/:membershipId',
+            ...orgPage(
+              async () => ({
+                Component: (await import('@/features/team/pages/MemberDetailPage'))
+                  .MemberDetailPage,
+              }),
+              'Team member',
+              'Member',
+            ),
+          },
+        ],
       },
     ],
   },

@@ -17,6 +17,8 @@ import {
 import { SessionService } from './modules/auth/session.service.js';
 import { VerificationTokenService } from './modules/auth/verification-token.service.js';
 import { OrganizationsService } from './modules/organizations/organizations.service.js';
+import { RolesService } from './modules/organizations/roles.service.js';
+import { TeamService } from './modules/organizations/team.service.js';
 import { AccountService } from './modules/users/account.service.js';
 
 /** Application services, built once per app. Tests replace external edges (email, Google). */
@@ -31,6 +33,8 @@ export interface Services {
   media: MediaService;
   accounts: AccountService;
   organizations: OrganizationsService;
+  team: TeamService;
+  roles: RolesService;
 }
 
 export interface ServiceOverrides {
@@ -71,12 +75,16 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
   const organizations = new OrganizationsService(config, media, audit);
   // Organization owners must hand over ownership before deleting their account.
   accounts.registerDeletionBlocker(organizations.ownershipBlocker);
+  const team = new TeamService(config, email, audit);
+  const roles = new RolesService(audit);
 
   return {
     logger,
     media,
     accounts,
     organizations,
+    team,
+    roles,
     audit,
     email,
     sessions,

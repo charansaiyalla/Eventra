@@ -24,6 +24,8 @@ infra config), `.github/` (CI workflows).
   [docs/accounts.md](docs/accounts.md)
 - Organizations (tenants), verification, settings, tenant isolation:
   [docs/organizations.md](docs/organizations.md)
+- Roles, permissions matrix, team management, invitations:
+  [docs/rbac.md](docs/rbac.md)
 
 ## Prerequisites
 

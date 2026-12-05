@@ -94,3 +94,57 @@ export interface PublicOrganization {
   countryCode: string | null;
   verified: boolean;
 }
+
+export type MembershipStatus = 'invited' | 'active' | 'suspended' | 'removed';
+
+export interface RoleSummary {
+  id: string;
+  key: string | null;
+  name: string;
+  description: string | null;
+  isSystem: boolean;
+  permissions: Permission[];
+  /** Members (active or suspended) holding this role. */
+  memberCount: number;
+  /** Whether the caller may assign this role / edit it (UI hint; the API enforces). */
+  assignable: boolean;
+  editable: boolean;
+}
+
+export interface TeamMember {
+  membershipId: string;
+  user: { id: string; name: string; email: string; avatarUrl: string | null };
+  role: { id: string; key: string | null; name: string };
+  status: MembershipStatus;
+  isOwner: boolean;
+  isSelf: boolean;
+  joinedAt: string | null;
+  suspendedAt: string | null;
+  /** Whether the caller may change this member (UI hint; the API enforces). */
+  manageable: boolean;
+}
+
+export type InvitationStatus = 'pending' | 'accepted' | 'revoked' | 'expired';
+
+export interface InvitationSummary {
+  id: string;
+  email: string;
+  role: { id: string; name: string };
+  status: InvitationStatus;
+  invitedBy: { id: string; name: string } | null;
+  expiresAt: string;
+  lastSentAt: string;
+  sendCount: number;
+  createdAt: string;
+}
+
+/** What the invitation link page may show before the invitee signs in. */
+export interface InvitationPreview {
+  organization: { name: string; logoUrl: string | null };
+  role: { name: string };
+  inviterName: string | null;
+  /** Masked, e.g. "as***@example.com". */
+  emailHint: string;
+  status: InvitationStatus;
+  expiresAt: string;
+}
