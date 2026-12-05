@@ -1,4 +1,13 @@
-import { Building2, LayoutDashboard, Plus, Settings, ShieldCheck, User, Users } from 'lucide-react';
+import {
+  Building2,
+  LayoutDashboard,
+  Plus,
+  Settings,
+  Shapes,
+  ShieldCheck,
+  User,
+  Users,
+} from 'lucide-react';
 
 import { UserMenu } from '@/features/auth/components/UserMenu';
 import { OrganizationSwitcher } from '@/features/organizations/components/OrganizationSwitcher';
@@ -50,7 +59,10 @@ function organizerNav(organizationId: string | null): NavSection[] {
 
 const adminNav: NavSection[] = [
   {
-    items: [{ label: 'Overview', to: '/admin', icon: LayoutDashboard, end: true }],
+    items: [
+      { label: 'Overview', to: '/admin', icon: LayoutDashboard, end: true },
+      { label: 'Categories', to: '/admin/categories', icon: Shapes },
+    ],
   },
 ];
 

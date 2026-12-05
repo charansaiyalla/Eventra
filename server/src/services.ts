@@ -10,6 +10,7 @@ import { MediaService } from './infrastructure/media/cloudinary.js';
 import { createAuthenticate } from './middleware/authenticate.middleware.js';
 import { AuditService } from './modules/audit/audit.service.js';
 import { AuthService } from './modules/auth/auth.service.js';
+import { CategoriesService } from './modules/catalog/categories.service.js';
 import {
   GoogleAuthLibraryVerifier,
   type GoogleTokenVerifier,
@@ -35,6 +36,7 @@ export interface Services {
   organizations: OrganizationsService;
   team: TeamService;
   roles: RolesService;
+  categories: CategoriesService;
 }
 
 export interface ServiceOverrides {
@@ -77,6 +79,7 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
   accounts.registerDeletionBlocker(organizations.ownershipBlocker);
   const team = new TeamService(config, email, audit);
   const roles = new RolesService(audit);
+  const categories = new CategoriesService(media, audit);
 
   return {
     logger,
@@ -85,6 +88,7 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
     organizations,
     team,
     roles,
+    categories,
     audit,
     email,
     sessions,

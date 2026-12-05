@@ -21,7 +21,7 @@ const RESERVED = new Set([
 ]);
 
 /** "Café Nights & Co." -> "cafe-nights-co". Always a valid slug (never empty). */
-export function slugify(input: string): string {
+export function slugify(input: string, fallback = 'organization'): string {
   const slug = input
     .normalize('NFKD')
     .replace(/\p{M}/gu, '') // strip accents left by NFKD
@@ -31,7 +31,7 @@ export function slugify(input: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 50)
     .replace(/-+$/g, '');
-  if (!slug) return 'organization';
+  if (!slug) return fallback;
   return RESERVED.has(slug) ? `${slug}-org` : slug;
 }
 

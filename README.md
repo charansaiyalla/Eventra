@@ -26,6 +26,8 @@ infra config), `.github/` (CI workflows).
   [docs/organizations.md](docs/organizations.md)
 - Roles, permissions matrix, team management, invitations:
   [docs/rbac.md](docs/rbac.md)
+- Event categories, locations, discovery query primitives:
+  [docs/catalog.md](docs/catalog.md)
 
 ## Prerequisites
 

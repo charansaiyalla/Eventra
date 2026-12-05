@@ -289,6 +289,13 @@ const adminRoutes: RouteObject[] = [
     handle: handle({ title: 'Super Admin', breadcrumb: 'Admin' }),
     lazy: async () => ({ Component: (await import('@/features/shell/area-pages')).AdminHomePage }),
   },
+  {
+    path: 'categories',
+    handle: handle({ title: 'Event categories', breadcrumb: 'Categories' }),
+    lazy: async () => ({
+      Component: (await import('@/features/admin/pages/AdminCategoriesPage')).AdminCategoriesPage,
+    }),
+  },
 ];
 
 export const routes: RouteObject[] = [

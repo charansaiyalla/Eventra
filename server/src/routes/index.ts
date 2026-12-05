@@ -12,6 +12,10 @@ import {
   createOrganizationsRouter,
 } from '../modules/organizations/organizations.routes.js';
 import { createInvitationsRouter, createTeamRouter } from '../modules/organizations/team.routes.js';
+import {
+  createAdminCategoriesRouter,
+  createCategoriesRouter,
+} from '../modules/catalog/categories.routes.js';
 import { createUsersRouter } from '../modules/users/users.routes.js';
 import type { Services } from '../services.js';
 
@@ -74,6 +78,14 @@ export function createApiRouter({ config, lifecycle, services }: ApiRouterDeps):
   // After the organizations router, so its public routes (e.g. /public/:slug)
   // match first; unmatched /organizations/:organizationId/* paths fall through here.
   router.use('/organizations/:organizationId', services.authenticate, createTeamRouter(teamDeps));
+  router.use('/categories', createCategoriesRouter({ categories: services.categories }));
+  router.use(
+    '/admin/categories',
+    createAdminCategoriesRouter({
+      categories: services.categories,
+      authenticate: services.authenticate,
+    }),
+  );
   router.use(
     '/admin/organizations',
     createAdminOrganizationsRouter({

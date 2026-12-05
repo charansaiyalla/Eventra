@@ -15,7 +15,10 @@ const ALLOWED_FORMATS = 'jpg,jpeg,png,webp';
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 /** Folder for a kind of image owned by one entity, e.g. eventra/avatars/<userId>. */
-export function mediaFolder(kind: 'avatars' | 'organizations', ownerId: string): string {
+export function mediaFolder(
+  kind: 'avatars' | 'organizations' | 'categories' | 'events' | 'venues',
+  ownerId: string,
+): string {
   return `eventra/${kind}/${ownerId}`;
 }
 
