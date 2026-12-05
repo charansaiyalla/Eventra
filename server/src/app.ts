@@ -1,32 +1,46 @@
-import { API_PREFIX } from '@eventra/shared';
-import cors from 'cors';
 import express, { type Express } from 'express';
-import helmet from 'helmet';
-import { pinoHttp } from 'pino-http';
 
-import { env } from './config/env.js';
-import { logger } from './config/logger.js';
-import { errorHandler } from './middleware/error-handler.js';
-import { notFoundHandler } from './middleware/not-found.js';
-import { healthRouter } from './modules/health/health.routes.js';
+import { appConfig, type AppConfig } from './config/app.config.js';
+import { AppLifecycle } from './infrastructure/lifecycle/app-lifecycle.js';
+import { requestLogger } from './infrastructure/logging/request-logger.js';
+import { createCorsMiddleware } from './middleware/cors.middleware.js';
+import { createErrorMiddleware } from './middleware/error.middleware.js';
+import { notFoundMiddleware } from './middleware/not-found.middleware.js';
+import { requestIdMiddleware } from './middleware/request-id.middleware.js';
+import { securityMiddleware } from './middleware/security.middleware.js';
+import { createApiRouter } from './routes/index.js';
 
-export function createApp(): Express {
+export interface CreateAppOptions {
+  config?: AppConfig;
+  lifecycle?: AppLifecycle;
+}
+
+/**
+ * Composes the Express application. Pure construction: no ports, no
+ * connections, no signal handlers, so tests can use it directly with Supertest.
+ */
+export function createApp({
+  config = appConfig,
+  lifecycle = new AppLifecycle(),
+}: CreateAppOptions = {}): Express {
   const app = express();
 
   app.disable('x-powered-by');
-  app.set('trust proxy', 1);
+  // Only trust X-Forwarded-* from the configured number of proxy hops; trusting
+  // blindly would let clients spoof their IP and dodge rate limits.
+  app.set('trust proxy', config.trustProxy);
 
-  // Request logging first, so every later middleware (and the error handler) has req.log.
-  app.use(pinoHttp({ logger }));
-  app.use(helmet());
-  app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
-  app.use(express.json({ limit: '1mb' }));
-  app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+  // Order matters; see server/README.md -> "Middleware order".
+  app.use(requestIdMiddleware);
+  app.use(requestLogger);
+  app.use(securityMiddleware);
+  app.use(createCorsMiddleware(config));
+  app.use(express.json({ limit: config.bodyLimit }));
 
-  app.use(`${API_PREFIX}/health`, healthRouter);
+  app.use(config.apiPrefix, createApiRouter({ config, lifecycle }));
 
-  app.use(notFoundHandler);
-  app.use(errorHandler);
+  app.use(notFoundMiddleware);
+  app.use(createErrorMiddleware(config));
 
   return app;
 }

@@ -8,5 +8,5 @@
     "outDir": "dist",
     "sourceMap": true
   },
-  "include": ["src", "tests"]
+  "include": ["src", "tests", "vitest.config.ts"]
 }

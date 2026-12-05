@@ -1,61 +1,88 @@
-import { createServer } from 'node:http';
-
-import { API_PREFIX } from '@eventra/shared';
+import { createServer, type Server } from 'node:http';
 
 import { createApp } from './app.js';
-import { env } from './config/env.js';
-import { logger } from './config/logger.js';
+import { appConfig } from './config/app.config.js';
+import { AppLifecycle } from './infrastructure/lifecycle/app-lifecycle.js';
+import { logger } from './infrastructure/logging/logger.js';
 
-const SHUTDOWN_TIMEOUT_MS = 10_000;
+const lifecycle = new AppLifecycle();
+let server: Server | undefined;
 
-const server = createServer(createApp());
-
-server.on('error', (err) => {
-  logger.fatal({ err }, 'HTTP server failed to start');
-  process.exit(1);
-});
-
-server.listen(env.PORT, () => {
-  logger.info(
-    `Eventra API listening on http://localhost:${env.PORT} (health: ${API_PREFIX}/health, env: ${env.NODE_ENV})`,
-  );
-});
-
-let shuttingDown = false;
-
-function shutdown(reason: string, exitCode: number): void {
-  if (shuttingDown) return;
-  shuttingDown = true;
-
-  logger.info({ reason }, 'Shutting down HTTP server');
-
-  // Force-exit if open connections keep the server from closing in time.
-  const forceExit = setTimeout(() => {
-    logger.error('Graceful shutdown timed out; forcing exit');
-    process.exit(1);
-  }, SHUTDOWN_TIMEOUT_MS);
-  forceExit.unref();
-
-  server.close((err) => {
-    if (err) {
-      logger.error({ err }, 'Error while closing HTTP server');
-      process.exit(1);
-    }
-    logger.info('HTTP server closed');
-    process.exit(exitCode);
+/** Resolves once the HTTP server has stopped and all in-flight requests finished. */
+function closeHttpServer(httpServer: Server): Promise<void> {
+  return new Promise((resolve, reject) => {
+    httpServer.close((err) => (err ? reject(err) : resolve()));
+    // Keep-alive sockets with no request in progress would otherwise hold close() open.
+    httpServer.closeIdleConnections();
   });
-  server.closeIdleConnections();
 }
 
-process.on('SIGINT', () => shutdown('SIGINT', 0));
-process.on('SIGTERM', () => shutdown('SIGTERM', 0));
+async function shutdown(reason: string, exitCode: number): Promise<void> {
+  if (!lifecycle.beginShutdown()) return; // Already shutting down.
+
+  process.exitCode = exitCode;
+  logger.info({ reason }, 'Shutdown started: no longer accepting new requests');
+
+  // Last resort if in-flight requests or hooks hang past the deadline.
+  const forceExitTimer = setTimeout(() => {
+    logger.error({ timeoutMs: appConfig.shutdownTimeoutMs }, 'Graceful shutdown timed out');
+    server?.closeAllConnections();
+    process.exit(1);
+  }, appConfig.shutdownTimeoutMs);
+
+  try {
+    if (server?.listening) {
+      await closeHttpServer(server);
+      logger.info('HTTP server closed');
+    }
+    // Future: MongoDB, Redis and BullMQ register hooks here via lifecycle.registerShutdownHook.
+    await lifecycle.runShutdownHooks((hook, err) => {
+      process.exitCode = 1;
+      logger.error({ err, hook: hook.name }, 'Shutdown hook failed');
+    });
+    logger.info('Shutdown complete');
+  } catch (err) {
+    process.exitCode = 1;
+    logger.error({ err }, 'Error during shutdown');
+  } finally {
+    clearTimeout(forceExitTimer);
+  }
+  // No process.exit(): with every handle closed, Node exits by itself after the
+  // logger has flushed, using process.exitCode.
+}
+
+async function start(): Promise<void> {
+  // Future: await infrastructure connections (MongoDB, Redis) here, before listening.
+  const httpServer = createServer(createApp({ config: appConfig, lifecycle }));
+  server = httpServer;
+
+  await new Promise<void>((resolve, reject) => {
+    httpServer.once('error', reject);
+    httpServer.listen(appConfig.port, () => {
+      httpServer.off('error', reject);
+      resolve();
+    });
+  });
+
+  logger.info(
+    `Eventra API listening on http://localhost:${appConfig.port}${appConfig.apiPrefix} (${appConfig.nodeEnv})`,
+  );
+}
+
+process.once('SIGINT', () => void shutdown('SIGINT', 0));
+process.once('SIGTERM', () => void shutdown('SIGTERM', 0));
 
 process.on('unhandledRejection', (reason) => {
   logger.fatal({ err: reason }, 'Unhandled promise rejection');
-  shutdown('unhandledRejection', 1);
+  void shutdown('unhandledRejection', 1);
 });
 
 process.on('uncaughtException', (err) => {
   logger.fatal({ err }, 'Uncaught exception');
-  shutdown('uncaughtException', 1);
+  void shutdown('uncaughtException', 1);
+});
+
+start().catch((err: unknown) => {
+  logger.fatal({ err, port: appConfig.port }, 'Failed to start Eventra API');
+  void shutdown('startup failure', 1);
 });

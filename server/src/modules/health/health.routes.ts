@@ -1,27 +1,30 @@
-import type { ApiSuccessResponse, HealthStatus } from '@eventra/shared';
 import { Router } from 'express';
 
-import { env } from '../../config/env.js';
+import type { AppConfig } from '../../config/app.config.js';
+import type { AppLifecycle } from '../../infrastructure/lifecycle/app-lifecycle.js';
+import { methodNotAllowed } from '../../middleware/not-found.middleware.js';
 
-export const healthRouter = Router();
+import { HealthController } from './health.controller.js';
+import { HealthService } from './health.service.js';
 
-/**
- * Application liveness only: confirms the HTTP process is up and serving.
- * Database/cache readiness is deliberately NOT reported here; it will be a
- * separate check once those connections are implemented.
- */
-healthRouter.get('/', (_req, res) => {
-  const body: ApiSuccessResponse<HealthStatus> = {
-    success: true,
-    data: {
-      status: 'ok',
-      scope: 'application',
-      service: 'eventra-api',
-      environment: env.NODE_ENV,
-      uptimeSeconds: Math.round(process.uptime()),
-      timestamp: new Date().toISOString(),
-    },
-  };
+interface HealthRouterDeps {
+  config: AppConfig;
+  lifecycle: AppLifecycle;
+}
 
-  res.status(200).json(body);
-});
+/** Mounted at the API root: `GET /health` (liveness) and `GET /ready` (readiness). */
+export function createHealthRouter({ config, lifecycle }: HealthRouterDeps): Router {
+  const controller = new HealthController(new HealthService(config, lifecycle));
+  const router = Router();
+
+  router
+    .route('/health')
+    .get(controller.getHealth)
+    .all(methodNotAllowed(['GET']));
+  router
+    .route('/ready')
+    .get(controller.getReadiness)
+    .all(methodNotAllowed(['GET']));
+
+  return router;
+}

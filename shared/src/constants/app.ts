@@ -4,3 +4,6 @@ export const APP_NAME = 'Eventra';
 export const API_VERSION = 'v1';
 
 export const API_PREFIX = `/api/${API_VERSION}`;
+
+/** Header carrying the request correlation ID in both directions. */
+export const REQUEST_ID_HEADER = 'X-Request-Id';
