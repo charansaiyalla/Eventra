@@ -1,7 +1,8 @@
-import { z } from 'zod';
+// zod/mini is tree-shakable, keeping full Zod out of the entry chunk.
+import * as z from 'zod/mini';
 
 const clientEnvSchema = z.object({
-  VITE_API_BASE_URL: z.url().default('http://localhost:4000/api/v1'),
+  VITE_API_BASE_URL: z._default(z.url(), 'http://localhost:4000/api/v1'),
 });
 
 const parsed = clientEnvSchema.safeParse(import.meta.env);

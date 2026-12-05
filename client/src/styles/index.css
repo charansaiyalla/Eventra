@@ -1,30 +1,126 @@
 @import 'tailwindcss';
 
 /*
- * Eventra visual foundation.
- * Tokens declared in @theme become both CSS variables (e.g. var(--color-accent))
- * and Tailwind utilities (e.g. bg-obsidian, text-muted, font-heading).
+ * Eventra design tokens.
+ * Every token in @theme is both a CSS variable (var(--color-accent)) and a
+ * Tailwind utility (bg-accent, text-muted, rounded-card, shadow-overlay, ...).
+ * Components use semantic tokens (surface, border, foreground) rather than
+ * raw palette values, so the hierarchy stays consistent.
  */
 @theme {
-  --color-obsidian: #090909;
-  --color-charcoal: #171717;
-  --color-surface: #252525;
-  --color-accent: #f05232;
-  --color-foreground: #f5f2ed;
-  --color-muted: #929292;
+  /* --- Palette (approved identity) --------------------------------------- */
+  --color-obsidian: #090909; /* page background */
+  --color-charcoal: #171717; /* cards, sidebars */
+  --color-elevated: #252525; /* inputs, popovers, hover surfaces */
+  --color-accent: #f05232; /* primary actions & key highlights only */
+  --color-foreground: #f5f2ed; /* primary text */
+  --color-muted: #929292; /* secondary text */
 
+  /* --- Semantic tokens ------------------------------------------------------ */
+  --color-background: var(--color-obsidian);
+  --color-surface: var(--color-charcoal);
+  --color-surface-raised: var(--color-elevated);
+  --color-border: rgb(245 242 237 / 0.08);
+  --color-border-strong: rgb(245 242 237 / 0.16);
+  --color-input: rgb(245 242 237 / 0.12);
+  --color-accent-hover: #f26a4e;
+  --color-accent-foreground: #0b0b0b;
+  --color-accent-soft: rgb(240 82 50 / 0.12);
+  --color-success: #4ade80;
+  --color-warning: #facc15;
+  --color-danger: #f87171;
+  --color-danger-soft: rgb(248 113 113 / 0.12);
+  --color-ring: rgb(240 82 50 / 0.7);
+
+  /* --- Typography ------------------------------------------------------------ */
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-heading: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  /* Editorial scale (size / line-height / tracking). */
+  --text-display: clamp(2.75rem, 6vw + 1rem, 5.5rem);
+  --text-display--line-height: 1.02;
+  --text-display--letter-spacing: -0.04em;
+  --text-h1: clamp(2.25rem, 3vw + 1rem, 3.5rem);
+  --text-h1--line-height: 1.08;
+  --text-h1--letter-spacing: -0.03em;
+  --text-h2: clamp(1.75rem, 1.5vw + 1rem, 2.25rem);
+  --text-h2--line-height: 1.15;
+  --text-h2--letter-spacing: -0.025em;
+  --text-h3: 1.375rem;
+  --text-h3--line-height: 1.25;
+  --text-h3--letter-spacing: -0.015em;
+  --text-eyebrow: 0.75rem;
+  --text-eyebrow--line-height: 1rem;
+  --text-eyebrow--letter-spacing: 0.16em;
+
+  /* --- Radius --------------------------------------------------------------- */
+  --radius-control: 0.625rem; /* buttons, inputs */
+  --radius-card: 1rem; /* cards, panels */
+  --radius-panel: 1.5rem; /* hero panels, dialogs */
+
+  /* --- Elevation (dark UI: subtle, never glowing) --------------------------- */
+  --shadow-card: 0 1px 0 0 rgb(245 242 237 / 0.04) inset, 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --shadow-overlay: 0 1px 0 0 rgb(245 242 237 / 0.05) inset, 0 24px 64px -16px rgb(0 0 0 / 0.8);
+
+  /* --- Breakpoints (Tailwind defaults made explicit) ------------------------ */
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+  --breakpoint-2xl: 96rem;
+
+  /* --- Motion ----------------------------------------------------------------- */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-fade-in: fade-in 160ms var(--ease-out-expo);
+  --animate-fade-out: fade-out 120ms ease-in;
+  --animate-scale-in: scale-in 180ms var(--ease-out-expo);
+  --animate-scale-out: scale-out 120ms ease-in;
+  --animate-slide-in-left: slide-in-left 240ms var(--ease-out-expo);
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes scale-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96) translateY(4px);
+    }
+  }
+  @keyframes scale-out {
+    to {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+  @keyframes slide-in-left {
+    from {
+      transform: translateX(-100%);
+    }
+  }
 }
+
+/* Spacing: Tailwind's 4px scale. Conventions: 4/8/12 inside controls, 16/24
+ * between related elements, 48/64/96 between page sections. */
 
 @layer base {
   :root {
     color-scheme: dark;
   }
 
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
   html,
   body {
-    background-color: var(--color-obsidian);
+    background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -38,16 +134,64 @@
   h5,
   h6 {
     font-family: var(--font-heading);
+    font-weight: 600;
     letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 
   ::selection {
     background-color: var(--color-accent);
-    color: var(--color-obsidian);
+    color: var(--color-accent-foreground);
   }
 
+  /* One visible, consistent focus style for keyboard users. */
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-ring);
     outline-offset: 2px;
+  }
+
+  /* Disabled controls: dimmed and non-interactive everywhere. */
+  :disabled,
+  [aria-disabled='true'],
+  [data-disabled] {
+    cursor: not-allowed;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@utility eyebrow {
+  font-family: var(--font-heading);
+  font-size: var(--text-eyebrow);
+  line-height: var(--text-eyebrow--line-height);
+  letter-spacing: var(--text-eyebrow--letter-spacing);
+  text-transform: uppercase;
+  font-weight: 500;
+  color: var(--color-muted);
+}
+
+@utility container-page {
+  width: 100%;
+  margin-inline: auto;
+  max-width: 80rem;
+  padding-inline: 1rem;
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
+  @media (width >= 64rem) {
+    padding-inline: 2rem;
   }
 }

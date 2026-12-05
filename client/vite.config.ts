@@ -15,4 +15,19 @@ export default defineConfig({
   preview: {
     port: 4173,
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        // Long-lived vendor chunks: they change far less often than app code,
+        // so browsers keep them cached across deployments.
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/].*(react-dom|scheduler)[\\/]/ },
+            { name: 'router', test: /node_modules[\\/].*react-router[\\/]/ },
+            { name: 'data', test: /node_modules[\\/].*(@tanstack|axios)[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
 });

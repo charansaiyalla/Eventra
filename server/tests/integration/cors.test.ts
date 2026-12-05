@@ -23,12 +23,13 @@ describe('CORS', () => {
       .options('/api/v1/examples/echo/my-event')
       .set('Origin', TEST_CLIENT_URL)
       .set('Access-Control-Request-Method', 'POST')
-      .set('Access-Control-Request-Headers', 'Content-Type, Authorization')
+      .set('Access-Control-Request-Headers', 'Content-Type, Authorization, X-Requested-With')
       .expect(204);
 
     expect(res.headers['access-control-allow-origin']).toBe(TEST_CLIENT_URL);
     expect(res.headers['access-control-allow-methods']).toContain('POST');
     expect(res.headers['access-control-allow-headers']).toContain('Authorization');
+    expect(res.headers['access-control-allow-headers']).toContain('X-Requested-With');
   });
 
   it('rejects other origins with a standardized 403 and no CORS headers', async () => {

@@ -28,7 +28,7 @@ export function buildCorsOptions(config: Pick<AppConfig, 'clientUrl'>): CorsOpti
     // Safe because the origin is an explicit allow-list, never "*".
     credentials: true,
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', REQUEST_ID_HEADER],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', REQUEST_ID_HEADER],
     exposedHeaders: [REQUEST_ID_HEADER, 'RateLimit', 'RateLimit-Policy', 'Retry-After'],
     maxAge: 600,
     optionsSuccessStatus: 204,

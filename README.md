@@ -3,11 +3,11 @@
 Event discovery, management and ticketing platform, organised as a pnpm monorepo
 (modular monolith).
 
-| Package           | Path      | Stack                                                                                    |
-| ----------------- | --------- | ---------------------------------------------------------------------------------------- |
-| `@eventra/client` | `client/` | React 19, TypeScript, Vite, Tailwind CSS 4, React Router, TanStack Query, Zustand, Axios |
-| `@eventra/server` | `server/` | Node.js, Express 5, TypeScript, Mongoose (MongoDB), ioredis, BullMQ, Pino, Zod, Vitest   |
-| `@eventra/shared` | `shared/` | Framework-agnostic TypeScript types and constants used by both apps                      |
+| Package           | Path      | Stack                                                                                                      |
+| ----------------- | --------- | ---------------------------------------------------------------------------------------------------------- |
+| `@eventra/client` | `client/` | React 19, TypeScript, Vite, Tailwind CSS 4, Radix UI, React Router, TanStack Query, Zustand, Axios, Motion |
+| `@eventra/server` | `server/` | Node.js, Express 5, TypeScript, Mongoose (MongoDB), ioredis, BullMQ, Pino, Zod, Vitest                     |
+| `@eventra/shared` | `shared/` | Framework-agnostic TypeScript types and constants used by both apps                                        |
 
 Other top-level folders: `docs/` (project documentation), `infrastructure/` (deployment and
 infra config), `.github/` (CI workflows).
@@ -16,6 +16,8 @@ infra config), `.github/` (CI workflows).
   [server/README.md](server/README.md)
 - MongoDB replica set, Redis, BullMQ, transactions, indexes, troubleshooting:
   [docs/infrastructure.md](docs/infrastructure.md)
+- Frontend architecture, design system, components, routing, API client:
+  [docs/frontend.md](docs/frontend.md)
 
 ## Prerequisites
 

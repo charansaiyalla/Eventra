@@ -1,17 +1,17 @@
-import type { ApiSuccessResponse, HealthStatus } from '@eventra/shared';
+import type { HealthStatus } from '@eventra/shared';
 import { useQuery } from '@tanstack/react-query';
 
-import { apiClient } from '@/lib/api-client';
+import { api } from '@/lib/api/api-client';
 
-async function fetchHealth(): Promise<HealthStatus> {
-  const { data } = await apiClient.get<ApiSuccessResponse<HealthStatus>>('/health');
-  return data.data;
-}
+export const systemKeys = {
+  health: ['system', 'health'] as const,
+};
 
 export function useApiHealth() {
   return useQuery({
-    queryKey: ['system', 'health'],
-    queryFn: fetchHealth,
+    queryKey: systemKeys.health,
+    queryFn: ({ signal }) => api.get<HealthStatus>('/health', { signal }),
     retry: false,
+    staleTime: 60_000,
   });
 }

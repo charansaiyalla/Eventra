@@ -219,7 +219,7 @@ Optional until their modules arrive, validated only if set (an empty `KEY=` coun
   environment.
 - CORS allows exactly `CLIENT_URL` with credentials (for the future HTTP-only refresh
   cookie). Never `*`. Methods: GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS. Request headers:
-  `Content-Type`, `Authorization`, `X-Request-Id`. Exposed: `X-Request-Id`, `RateLimit`,
+  `Content-Type`, `Authorization`, `X-Requested-With`, `X-Request-Id`. Exposed: `X-Request-Id`, `RateLimit`,
   `RateLimit-Policy`, `Retry-After`. Requests from any other `Origin` get a 403.
   Requests without an `Origin` (curl, server-to-server, probes) are not CORS requests and are
   allowed.
