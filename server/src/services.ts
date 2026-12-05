@@ -11,6 +11,7 @@ import { createAuthenticate } from './middleware/authenticate.middleware.js';
 import { AuditService } from './modules/audit/audit.service.js';
 import { AuthService } from './modules/auth/auth.service.js';
 import { CategoriesService } from './modules/catalog/categories.service.js';
+import { EventsService } from './modules/events/events.service.js';
 import {
   GoogleAuthLibraryVerifier,
   type GoogleTokenVerifier,
@@ -37,6 +38,7 @@ export interface Services {
   team: TeamService;
   roles: RolesService;
   categories: CategoriesService;
+  events: EventsService;
 }
 
 export interface ServiceOverrides {
@@ -80,6 +82,7 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
   const team = new TeamService(config, email, audit);
   const roles = new RolesService(audit);
   const categories = new CategoriesService(media, audit);
+  const events = new EventsService(categories, media, audit);
 
   return {
     logger,
@@ -89,6 +92,7 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
     team,
     roles,
     categories,
+    events,
     audit,
     email,
     sessions,

@@ -244,6 +244,59 @@ const organizerRoutes: RouteObject[] = [
         ),
       },
       {
+        path: 'events',
+        handle: handle({ breadcrumb: 'Events' }),
+        children: [
+          {
+            index: true,
+            ...orgPage(
+              async () => ({
+                Component: (await import('@/features/events/pages/EventsListPage')).EventsListPage,
+              }),
+              'Events',
+            ),
+          },
+          {
+            path: 'new',
+            ...orgPage(
+              async () => ({
+                Component: (await import('@/features/events/pages/EventEditorPage'))
+                  .EventEditorPage,
+              }),
+              'Create event',
+              'New',
+            ),
+          },
+          {
+            path: ':eventId',
+            handle: handle({ breadcrumb: 'Event' }),
+            children: [
+              {
+                index: true,
+                ...orgPage(
+                  async () => ({
+                    Component: (await import('@/features/events/pages/EventDetailPage'))
+                      .EventDetailPage,
+                  }),
+                  'Event',
+                ),
+              },
+              {
+                path: 'edit',
+                ...orgPage(
+                  async () => ({
+                    Component: (await import('@/features/events/pages/EventEditorPage'))
+                      .EventEditorPage,
+                  }),
+                  'Edit event',
+                  'Edit',
+                ),
+              },
+            ],
+          },
+        ],
+      },
+      {
         path: 'team',
         handle: handle({ breadcrumb: 'Team' }),
         children: [

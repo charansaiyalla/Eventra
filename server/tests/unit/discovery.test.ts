@@ -115,7 +115,7 @@ describe('discovery query builder', () => {
     );
     expect(empty).toBe(false);
     expect(filter).toMatchObject({
-      categoryId: { $in: ids },
+      categoryIds: { $in: ids },
       'location.cityKey': 'navi-mumbai',
       'location.type': 'offline',
       endsAt: { $gt: new Date('2026-12-20') },

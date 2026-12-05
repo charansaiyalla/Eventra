@@ -28,6 +28,8 @@ infra config), `.github/` (CI workflows).
   [docs/rbac.md](docs/rbac.md)
 - Event categories, locations, discovery query primitives:
   [docs/catalog.md](docs/catalog.md)
+- Events: model, lifecycle, publishing rules, organizer API and wizard:
+  [docs/events.md](docs/events.md)
 
 ## Prerequisites
 

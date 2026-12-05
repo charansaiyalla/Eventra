@@ -1,5 +1,6 @@
 import {
   Building2,
+  CalendarDays,
   LayoutDashboard,
   Plus,
   Settings,
@@ -49,6 +50,7 @@ function organizerNav(organizationId: string | null): NavSection[] {
       title: 'Organization',
       items: [
         { label: 'Overview', to: base, icon: Building2, end: true },
+        { label: 'Events', to: `${base}/events`, icon: CalendarDays },
         { label: 'Team', to: `${base}/team`, icon: Users },
         { label: 'Settings', to: `${base}/settings`, icon: Settings },
         { label: 'Verification', to: `${base}/verification`, icon: ShieldCheck },

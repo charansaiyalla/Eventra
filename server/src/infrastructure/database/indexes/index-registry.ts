@@ -1,6 +1,7 @@
 import { AuditLogModel } from '../../../modules/audit/audit-log.model.js';
 import { SessionModel } from '../../../modules/auth/session.model.js';
 import { CategoryModel } from '../../../modules/catalog/category.model.js';
+import { EventModel } from '../../../modules/events/event.model.js';
 import { VerificationTokenModel } from '../../../modules/auth/verification-token.model.js';
 import { InvitationModel } from '../../../modules/organizations/invitation.model.js';
 import { MembershipModel } from '../../../modules/organizations/membership.model.js';
@@ -21,4 +22,5 @@ export const indexedModels: readonly IndexedModel[] = [
   RoleModel,
   InvitationModel,
   CategoryModel,
+  EventModel,
 ];

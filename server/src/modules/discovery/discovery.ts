@@ -15,7 +15,7 @@ import { queryBoolean, slugSchema, text } from '../../utils/schemas.js';
  * Reusable public-discovery query primitives. They build MongoDB filters over
  * the denormalized fields every public event carries (see event.model.ts):
  *
- *   status, visibility, startsAt, endsAt, categoryId, organizationId,
+ *   status, visibility, startsAt, endsAt, categoryIds, organizationId,
  *   location.type / cityKey / countryCode, isFeatured, publishedAt,
  *   pricing.minPrice / maxPrice (paise), pricing.available (tickets left > 0)
  *
@@ -104,7 +104,7 @@ export function buildDiscoveryQuery(
   if (input.category !== undefined) {
     const ids = refs.categoryIds ?? [];
     if (ids.length === 0) empty = true;
-    filter.categoryId = { $in: ids };
+    filter.categoryIds = { $in: ids };
   }
   if (input.organizer !== undefined) {
     if (!refs.organizationId) empty = true;
