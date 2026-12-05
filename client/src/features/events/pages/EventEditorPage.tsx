@@ -41,6 +41,7 @@ import { COMMON_TIME_ZONES } from '@/lib/zoned-time';
 
 import { eventsApi, useApplyEvent, useEventReadiness, useOrganizerEvent } from '../api';
 import { EventMediaManager } from '../components/EventMediaManager';
+import { RefundRulesFields } from '../components/RefundRulesFields';
 import { EventPreview } from '../components/EventPreview';
 import {
   WIZARD_STEPS,
@@ -388,6 +389,12 @@ function EventWizard({ initial }: { initial: Parameters<typeof valuesFromEvent>[
                 <FormField label="Additional information" error={err('policies.additionalInfo')}>
                   <Textarea rows={3} maxLength={2000} {...form.register('additionalInfo')} />
                 </FormField>
+                <RefundRulesFields control={form.control} register={form.register} />
+                {err('policies.refundRules.tiers') && (
+                  <p role="alert" className="text-sm text-danger">
+                    {err('policies.refundRules.tiers')}
+                  </p>
+                )}
               </CardContent>
             </Card>
           )}

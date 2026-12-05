@@ -37,6 +37,8 @@ export interface ProviderRefund {
   amount: number;
   currency: string;
   status: 'pending' | 'processed' | 'failed';
+  /** We send our refund id as the receipt, to find refunds after an uncertain call. */
+  receipt?: string | null;
   created_at: number;
 }
 
@@ -56,6 +58,7 @@ export interface PaymentGateway {
     input: { amount: number; receipt: string; notes: Record<string, string> },
   ): Promise<ProviderRefund>;
   fetchRefund(paymentId: string, refundId: string): Promise<ProviderRefund>;
+  fetchPaymentRefunds(paymentId: string): Promise<ProviderRefund[]>;
 }
 
 /**
@@ -184,6 +187,14 @@ export class HttpRazorpayGateway implements PaymentGateway {
       ...input,
       speed: 'normal',
     });
+  }
+
+  async fetchPaymentRefunds(paymentId: string) {
+    const body = await this.call<{ items: ProviderRefund[] }>(
+      'GET',
+      `/payments/${encodeURIComponent(paymentId)}/refunds`,
+    );
+    return body.items ?? [];
   }
 
   fetchRefund(paymentId: string, refundId: string) {

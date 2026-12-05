@@ -46,6 +46,7 @@ const booking = (overrides: Partial<Booking> = {}): Booking => ({
   createdAt: '2026-12-06T10:00:00.000Z',
   confirmedAt: null,
   cancelledAt: null,
+  refundedAmount: 0,
   ...overrides,
 });
 

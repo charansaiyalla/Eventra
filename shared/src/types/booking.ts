@@ -1,4 +1,10 @@
-import type { BookingStatus, CouponDiscountType, PaymentStatus } from '../constants/commerce.js';
+import type {
+  BookingStatus,
+  CouponDiscountType,
+  PaymentStatus,
+  RefundReason,
+  RefundStatus,
+} from '../constants/commerce.js';
 
 export interface BookingItem {
   ticketTypeId: string;
@@ -49,6 +55,8 @@ export interface Booking {
   createdAt: string;
   confirmedAt: string | null;
   cancelledAt: string | null;
+  /** Paise refunded so far. */
+  refundedAmount: number;
 }
 
 export interface Coupon {
@@ -95,4 +103,35 @@ export interface OrganizerBooking {
   total: number;
   currency: string;
   createdAt: string;
+}
+
+export interface Refund {
+  id: string;
+  bookingId: string;
+  bookingReference: string;
+  amount: number;
+  currency: string;
+  reason: RefundReason;
+  customerNote: string | null;
+  status: RefundStatus;
+  rejectionReason: string | null;
+  failure: { code: string | null; description: string | null } | null;
+  createdAt: string;
+  approvedAt: string | null;
+  processedAt: string | null;
+  customer?: { name: string; email: string };
+  eventTitle?: string;
+}
+
+export interface RefundEligibility {
+  eligible: boolean;
+  /** Why not (when not eligible), in plain words. */
+  reason: string | null;
+  /** Paise the customer would get back under the event's rules. */
+  amount: number;
+  refundBps: number;
+  requiresApproval: boolean;
+  /** Free bookings are simply cancelled (nothing to refund). */
+  cancelOnly: boolean;
+  refundedSoFar: number;
 }

@@ -355,6 +355,14 @@ const organizerRoutes: RouteObject[] = [
         ],
       },
       {
+        path: 'refunds',
+        ...orgPage(
+          async () => ({ Component: (await import('@/features/refunds/RefundsPage')).RefundsPage }),
+          'Refunds',
+          'Refunds',
+        ),
+      },
+      {
         path: 'coupons',
         ...orgPage(
           async () => ({ Component: (await import('@/features/coupons/CouponsPage')).CouponsPage }),

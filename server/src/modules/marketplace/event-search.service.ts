@@ -10,6 +10,7 @@ import { paginationMeta } from '../../utils/mongo.js';
 import type { CategoriesService } from '../catalog/categories.service.js';
 import { CategoryModel } from '../catalog/category.model.js';
 import { buildDiscoveryQuery, type DiscoveryQuery } from '../discovery/discovery.js';
+import { refundRulesOf } from '../events/refund-rules.js';
 import { EventModel } from '../events/event.model.js';
 import type { EventsService, LeanEvent } from '../events/events.service.js';
 import { serializeLocation } from '../locations/location.js';
@@ -120,6 +121,7 @@ export class EventSearchService {
         ageLimit: event.policies?.ageLimit ?? null,
         refundPolicyText: event.policies?.refundPolicyText ?? null,
         additionalInfo: event.policies?.additionalInfo ?? null,
+        refundRules: refundRulesOf(event.policies?.refundRules),
       },
       status: event.status as 'published' | 'cancelled',
       cancellationReason: event.cancellation?.reason ?? null,

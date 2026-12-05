@@ -246,7 +246,11 @@ export function EventDetailPage() {
       )}
       {can(org, 'booking.read') && event.status !== 'draft' && (
         <div className="mt-8">
-          <EventBookingsPanel organizationId={org.id} eventId={event.id} />
+          <EventBookingsPanel
+            organizationId={org.id}
+            eventId={event.id}
+            canRefund={can(org, 'refund.manage')}
+          />
         </div>
       )}
       <div className="mt-8">

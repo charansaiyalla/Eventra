@@ -27,6 +27,7 @@ import { MarketplaceService } from './modules/marketplace/marketplace.service.js
 import { registerCommerceNotifications } from './modules/notifications/commerce-notifications.js';
 import { OutboxService } from './modules/outbox/outbox.service.js';
 import { PaymentsService } from './modules/payments/payments.service.js';
+import { RefundsService } from './modules/refunds/refunds.service.js';
 import { PublicEventsService } from './modules/marketplace/public-events.service.js';
 import {
   createReservationExpiryWorker,
@@ -77,6 +78,7 @@ export interface Services {
   bookings: BookingsService;
   outbox: OutboxService;
   payments: PaymentsService;
+  refunds: RefundsService;
   /** Periodic sweeps contributed by feature modules (see jobs/maintenance.ts). */
   maintenanceTasks: MaintenanceTask[];
   /** Extra BullMQ workers contributed by feature modules (created in the worker process). */
@@ -190,7 +192,26 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
     audit,
     logger.child({ component: 'payments' }),
   );
+  const refunds = new RefundsService(
+    payments,
+    coupons,
+    outbox,
+    audit,
+    logger.child({ component: 'refunds' }),
+    events,
+  );
   maintenanceTasks.push(
+    {
+      name: 'refund-reconcile',
+      intervalMs: 2 * 60_000,
+      run: (now) => refunds.reconcile(now),
+    },
+    {
+      // Resumes event-cancellation work (refunds, notifications) after crashes.
+      name: 'event-cancellation-sweep',
+      intervalMs: 10 * 60_000,
+      run: (now) => refunds.sweepCancelledEvents(now),
+    },
     {
       // After-commit side effects (emails, refunds); retried with backoff.
       name: 'outbox-dispatch',
@@ -244,6 +265,7 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
     bookings,
     outbox,
     payments,
+    refunds,
     maintenanceTasks,
     workers: [
       (redis, workerLogger) =>

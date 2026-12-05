@@ -48,3 +48,30 @@ export type CouponDiscountType = (typeof COUPON_DISCOUNT_TYPES)[number];
 
 /** Smallest chargeable amount (paise): a discount never leaves 0 < total < this. */
 export const MIN_CHARGE_PAISE = 100;
+
+export const REFUND_STATUSES = [
+  'requested',
+  'approved',
+  'processing',
+  'succeeded',
+  'failed',
+  'rejected',
+] as const;
+export type RefundStatus = (typeof REFUND_STATUSES)[number];
+
+export const REFUND_REASONS = [
+  'customer_request',
+  'event_cancelled',
+  'organizer_initiated',
+  'inventory_unavailable',
+  'duplicate_payment',
+  'amount_mismatch',
+] as const;
+export type RefundReason = (typeof REFUND_REASONS)[number];
+
+/** Refunds that still hold part of the refundable balance. */
+export const OPEN_REFUND_STATUSES: readonly RefundStatus[] = [
+  'requested',
+  'approved',
+  'processing',
+];

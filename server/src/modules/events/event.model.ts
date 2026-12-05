@@ -66,6 +66,29 @@ const eventSchema = new Schema(
           ageLimit: { type: Number, default: null, min: 0, max: 99 },
           refundPolicyText: { type: String, default: null, maxlength: 2000 },
           additionalInfo: { type: String, default: null, maxlength: 2000 },
+          /** Organizer-configured cancellation rules (enforced by the refunds module). */
+          refundRules: {
+            type: new Schema(
+              {
+                allowCancellation: { type: Boolean, default: false },
+                requiresApproval: { type: Boolean, default: true },
+                tiers: {
+                  type: [
+                    new Schema(
+                      {
+                        hoursBeforeStart: { type: Number, required: true, min: 0, max: 24 * 365 },
+                        refundBps: { type: Number, required: true, min: 0, max: 10_000 },
+                      },
+                      { _id: false },
+                    ),
+                  ],
+                  default: [],
+                },
+              },
+              { _id: false },
+            ),
+            default: () => ({}),
+          },
         },
         { _id: false },
       ),

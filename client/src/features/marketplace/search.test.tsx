@@ -156,7 +156,12 @@ const detail = (overrides: Partial<PublicEventDetail> = {}): PublicEventDetail =
     coordinates: null,
     onlinePlatform: null,
   },
-  policies: { ageLimit: 18, refundPolicyText: 'No refunds within 48 hours.', additionalInfo: null },
+  policies: {
+    ageLimit: 18,
+    refundPolicyText: 'No refunds within 48 hours.',
+    additionalInfo: null,
+    refundRules: { allowCancellation: false, requiresApproval: true, tiers: [] },
+  },
   status: 'published',
   cancellationReason: null,
   ended: false,

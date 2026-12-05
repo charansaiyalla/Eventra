@@ -29,6 +29,7 @@ import type { VenuesService } from '../venues/venues.service.js';
 import { nextAvailableSlug, slugify } from '../organizations/slug.js';
 
 import { EventModel, type Event } from './event.model.js';
+import { refundRulesOf } from './refund-rules.js';
 import type { CreateEventInput, ListEventsQuery, UpdateEventInput } from './events.schemas.js';
 
 type WithId<T> = T & { _id: Types.ObjectId };
@@ -139,6 +140,7 @@ export class EventsService {
         ageLimit: event.policies?.ageLimit ?? null,
         refundPolicyText: event.policies?.refundPolicyText ?? null,
         additionalInfo: event.policies?.additionalInfo ?? null,
+        refundRules: refundRulesOf(event.policies?.refundRules),
       },
       visibility: event.visibility,
       status: event.status,
@@ -538,8 +540,10 @@ export class EventsService {
         categoryIds: [resolved.categoryId, resolved.subcategoryId].filter(Boolean),
       });
     }
+    // Same rules as creation: a referenced venue must be an active venue of
+    // this organization, and its address becomes the event's snapshot.
     if (location !== undefined)
-      set.location = location ? toStoredLocation(normalizeLocation(location)) : null;
+      set.location = await this.buildLocation(org.organizationId, location);
     if (policies) {
       for (const [key, value] of Object.entries(policies)) {
         if (value !== undefined) set[`policies.${key}`] = value;
@@ -563,10 +567,8 @@ export class EventsService {
           'INVALID_SCHEDULE',
         );
       }
-      const readiness = await this.readiness({
-        ...next,
-        policies: { ...event.policies, ...policies },
-      });
+      // Policies don't affect readiness; the merged event is only checked for completeness.
+      const readiness = await this.readiness(next);
       if (!readiness.ready) {
         throw new AppError({
           statusCode: 400,

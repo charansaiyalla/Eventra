@@ -52,7 +52,12 @@ const detail = (overrides: Partial<PublicEventDetail> = {}): PublicEventDetail =
     coordinates: null,
     onlinePlatform: null,
   },
-  policies: { ageLimit: null, refundPolicyText: null, additionalInfo: null },
+  policies: {
+    ageLimit: null,
+    refundPolicyText: null,
+    additionalInfo: null,
+    refundRules: { allowCancellation: false, requiresApproval: true, tiers: [] },
+  },
   status: 'published',
   cancellationReason: null,
   ended: false,

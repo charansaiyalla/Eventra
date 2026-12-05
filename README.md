@@ -44,6 +44,8 @@ infra config), `.github/` (CI workflows).
   [docs/bookings.md](docs/bookings.md)
 - Razorpay payments, webhooks, reconciliation (and manual setup):
   [docs/payments.md](docs/payments.md)
+- Refunds, cancellation policy, event cancellation workflow:
+  [docs/refunds.md](docs/refunds.md)
 
 ## Prerequisites
 

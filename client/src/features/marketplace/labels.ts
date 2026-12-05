@@ -27,3 +27,17 @@ export function mapUrl(location: PublicEventDetail['location']): string | null {
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
     : null;
 }
+
+/** "Full refund up to 5 days before · 50% up to 24 hours before", or why not. */
+export function refundPolicySummary(rules: PublicEventDetail['policies']['refundRules']): string {
+  if (!rules.allowCancellation || rules.tiers.length === 0) {
+    return "Customer cancellations aren't offered. You'll get a full refund if the event is cancelled.";
+  }
+  const when = (hours: number) =>
+    hours % 24 === 0 && hours >= 48 ? `${hours / 24} days` : `${hours} hours`;
+  const parts = rules.tiers.map(
+    (t) =>
+      `${t.refundBps === 10_000 ? 'Full refund' : `${t.refundBps / 100}% refund`} if you cancel at least ${when(t.hoursBeforeStart)} before`,
+  );
+  return `${parts.join(' · ')}.${rules.requiresApproval ? ' Requests are reviewed by the organizer.' : ''}`;
+}

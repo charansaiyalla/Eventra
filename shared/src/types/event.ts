@@ -15,10 +15,23 @@ export interface EventImage {
   height: number | null;
 }
 
+/**
+ * Per-event cancellation rules, set by the organizer and enforced by the API.
+ * Tiers: the first tier whose `hoursBeforeStart` the request still meets
+ * applies (e.g. 168h -> 100%, 48h -> 50%). No tiers or not allowed = no
+ * customer cancellations (organizer-initiated refunds are always possible).
+ */
+export interface RefundRules {
+  allowCancellation: boolean;
+  requiresApproval: boolean;
+  tiers: { hoursBeforeStart: number; refundBps: number }[];
+}
+
 export interface EventPolicies {
   ageLimit: number | null;
   refundPolicyText: string | null;
   additionalInfo: string | null;
+  refundRules: RefundRules;
 }
 
 export interface EventPricingSummary {
@@ -90,7 +103,7 @@ export interface EventInput {
   salesStartAt?: string | null;
   salesEndAt?: string | null;
   location?: EventLocationInput | null;
-  policies?: Partial<EventPolicies>;
+  policies?: Partial<Omit<EventPolicies, 'refundRules'>> & { refundRules?: RefundRules };
   visibility?: EventVisibility;
 }
 

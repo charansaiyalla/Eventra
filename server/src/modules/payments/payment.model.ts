@@ -67,7 +67,15 @@ const paymentSchema = new Schema(
     lastAttemptAt: { type: Number, default: 0 },
     capturedAt: { type: Date, default: null },
     failedAt: { type: Date, default: null },
+    /** Paise refunded and confirmed by Razorpay. */
     refundedAmount: { type: Number, default: 0, min: 0 },
+    /**
+     * Paise held by open refunds (requested / approved / processing). Every
+     * refund reserves its amount with a conditional update that requires
+     * refundedAmount + refundReserved + amount <= amount, so concurrent
+     * refunds can never exceed what was captured.
+     */
+    refundReserved: { type: Number, default: 0, min: 0 },
     needsReview: { type: Boolean, default: false },
     reviewReason: { type: String, default: null, maxlength: 200 },
     lastReconciledAt: { type: Date, default: null },

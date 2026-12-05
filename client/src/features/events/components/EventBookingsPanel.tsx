@@ -16,17 +16,22 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { BOOKING_STATUS } from '@/features/checkout/labels';
+import { IssueRefundDialog } from '@/features/refunds/IssueRefundDialog';
+import { Button } from '@/components/ui/button';
 import { requestEnvelope } from '@/lib/api/api-client';
 
 /** Bookings for one event (booking.read). */
 export function EventBookingsPanel({
   organizationId,
   eventId,
+  canRefund = false,
 }: {
   organizationId: string;
   eventId: string;
+  canRefund?: boolean;
 }) {
   const [page, setPage] = useState(1);
+  const [refunding, setRefunding] = useState<OrganizerBooking | null>(null);
   const { data, isPending, error, refetch } = useQuery({
     queryKey: ['organizations', organizationId, 'events', eventId, 'bookings', page],
     queryFn: async ({ signal }) => {
@@ -66,6 +71,11 @@ export function EventBookingsPanel({
                 <TableHead className="hidden md:table-cell">Tickets</TableHead>
                 <TableHead>Total</TableHead>
                 <TableHead>Status</TableHead>
+                {canRefund && (
+                  <TableHead className="w-24">
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -85,6 +95,16 @@ export function EventBookingsPanel({
                       {BOOKING_STATUS[b.status].label}
                     </Badge>
                   </TableCell>
+                  {canRefund && (
+                    <TableCell>
+                      {(b.status === 'confirmed' || b.status === 'partially_refunded') &&
+                        b.total > 0 && (
+                          <Button size="sm" variant="ghost" onClick={() => setRefunding(b)}>
+                            Refund
+                          </Button>
+                        )}
+                    </TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>
@@ -95,6 +115,13 @@ export function EventBookingsPanel({
             onPageChange={setPage}
           />
         </>
+      )}
+      {refunding && (
+        <IssueRefundDialog
+          organizationId={organizationId}
+          booking={refunding}
+          onClose={() => setRefunding(null)}
+        />
       )}
     </section>
   );

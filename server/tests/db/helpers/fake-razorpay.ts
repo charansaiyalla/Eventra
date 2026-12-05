@@ -151,6 +151,7 @@ export class FakeRazorpay implements PaymentGateway {
       amount: input.amount,
       currency: payment.currency,
       status: 'pending',
+      receipt: input.receipt,
       created_at: Math.floor(Date.now() / 1000),
     };
     this.refunds.set(refund.id, refund);
@@ -168,6 +169,11 @@ export class FakeRazorpay implements PaymentGateway {
     const refund = this.refunds.get(refundId);
     if (!refund) return Promise.reject(new PaymentProviderError('No such refund', false, 400));
     return Promise.resolve({ ...refund });
+  }
+
+  fetchPaymentRefunds(paymentId: string): Promise<ProviderRefund[]> {
+    this.maybeFail('fetchPaymentRefunds');
+    return Promise.resolve(this.refundsFor(paymentId).map((r) => ({ ...r })));
   }
 
   /** Refunds for a payment (reconciliation of uncertain refund calls). */

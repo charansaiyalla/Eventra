@@ -144,6 +144,7 @@ export class BookingsService {
       createdAt: booking.createdAt.toISOString(),
       confirmedAt: booking.confirmedAt?.toISOString() ?? null,
       cancelledAt: booking.cancelledAt?.toISOString() ?? null,
+      refundedAmount: booking.refundedAmount ?? 0,
     };
   }
 

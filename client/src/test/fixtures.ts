@@ -121,7 +121,12 @@ export function testEvent(overrides: Partial<OrganizerEvent> = {}): OrganizerEve
     },
     coverImage: null,
     gallery: [],
-    policies: { ageLimit: 18, refundPolicyText: null, additionalInfo: null },
+    policies: {
+      ageLimit: 18,
+      refundPolicyText: null,
+      additionalInfo: null,
+      refundRules: { allowCancellation: false, requiresApproval: true, tiers: [] },
+    },
     visibility: 'public',
     status: 'draft',
     isFeatured: false,

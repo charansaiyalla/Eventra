@@ -25,7 +25,7 @@ import { formatEventDateTime } from '@/lib/zoned-time';
 
 import { usePublicEvent } from '../api';
 import { EventArtwork } from '../EventArtwork';
-import { mapUrl, priceLabel } from '../labels';
+import { mapUrl, priceLabel, refundPolicySummary } from '../labels';
 
 function Gallery({ images }: { images: EventImage[] }) {
   const [open, setOpen] = useState<EventImage | null>(null);
@@ -217,34 +217,34 @@ export function PublicEventPage() {
 
           <Gallery images={event.gallery} />
 
-          {(event.policies.ageLimit !== null ||
-            event.policies.refundPolicyText ||
-            event.policies.additionalInfo) && (
-            <section aria-labelledby="policies-heading" className="grid gap-3">
-              <h2 id="policies-heading" className="text-h3">
-                Good to know
-              </h2>
-              {event.policies.ageLimit !== null && (
-                <p className="flex items-center gap-2">
-                  <AlertTriangle className="size-4 text-warning" aria-hidden /> Age{' '}
-                  {event.policies.ageLimit}+
-                </p>
-              )}
-              {event.policies.refundPolicyText && (
-                <div>
-                  <h3 className="font-medium">Refunds</h3>
-                  <p className="whitespace-pre-line text-sm text-muted">
-                    {event.policies.refundPolicyText}
-                  </p>
-                </div>
-              )}
-              {event.policies.additionalInfo && (
+          <section aria-labelledby="policies-heading" className="grid gap-3">
+            <h2 id="policies-heading" className="text-h3">
+              Good to know
+            </h2>
+            <p className="text-sm">
+              <span className="font-medium">Cancellations: </span>
+              {refundPolicySummary(event.policies.refundRules)}
+            </p>
+            {event.policies.ageLimit !== null && (
+              <p className="flex items-center gap-2">
+                <AlertTriangle className="size-4 text-warning" aria-hidden /> Age{' '}
+                {event.policies.ageLimit}+
+              </p>
+            )}
+            {event.policies.refundPolicyText && (
+              <div>
+                <h3 className="font-medium">Refunds</h3>
                 <p className="whitespace-pre-line text-sm text-muted">
-                  {event.policies.additionalInfo}
+                  {event.policies.refundPolicyText}
                 </p>
-              )}
-            </section>
-          )}
+              </div>
+            )}
+            {event.policies.additionalInfo && (
+              <p className="whitespace-pre-line text-sm text-muted">
+                {event.policies.additionalInfo}
+              </p>
+            )}
+          </section>
 
           <section aria-labelledby="organizer-heading" className="grid gap-3">
             <h2 id="organizer-heading" className="text-h3">

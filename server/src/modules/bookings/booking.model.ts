@@ -65,6 +65,8 @@ const bookingSchema = new Schema(
     cancelledAt: { type: Date, default: null },
     expiredAt: { type: Date, default: null },
     idempotencyKey: { type: String, default: undefined, maxlength: 100 },
+    /** Sold tickets returned to inventory after a customer cancellation (exactly once). */
+    inventoryReleased: { type: Boolean, default: false },
     /** Needs a human (e.g. paid after the tickets were sold to someone else). */
     needsReview: { type: Boolean, default: false },
     reviewReason: { type: String, default: null, maxlength: 200 },

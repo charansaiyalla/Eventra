@@ -355,6 +355,17 @@ describe('venues', () => {
       .set(bearer(stranger))
       .send({ title: 'Borrowed venue', location: { type: 'offline', venueId: venue.id } });
     expect(code(res)).toBe('VENUE_NOT_FOUND');
+    // Same check when an existing event is edited to use a venue.
+    const draft = await request(h.app)
+      .post(`/api/v1/organizations/${theirs.id}/events`)
+      .set(bearer(stranger))
+      .send({ title: 'Their draft' })
+      .expect(201);
+    const patched = await request(h.app)
+      .patch(`/api/v1/organizations/${theirs.id}/events/${data<OrganizerEvent>(draft).id}`)
+      .set(bearer(stranger))
+      .send({ location: { type: 'offline', venueId: venue.id } });
+    expect(code(patched)).toBe('VENUE_NOT_FOUND');
     const list = await request(h.app)
       .get(`/api/v1/organizations/${theirs.id}/venues`)
       .set(bearer(stranger))

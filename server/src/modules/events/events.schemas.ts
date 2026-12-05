@@ -38,6 +38,29 @@ const policies = z.strictObject({
   ageLimit: z.number().int().min(0).max(99).nullable().optional(),
   refundPolicyText: optionalText(2000, true),
   additionalInfo: optionalText(2000, true),
+  refundRules: z
+    .strictObject({
+      allowCancellation: z.boolean(),
+      requiresApproval: z.boolean(),
+      tiers: z
+        .array(
+          z.strictObject({
+            hoursBeforeStart: z
+              .number()
+              .int()
+              .min(0)
+              .max(24 * 365),
+            refundBps: z.number().int().min(0).max(10_000),
+          }),
+        )
+        .max(5)
+        .refine(
+          (tiers) => new Set(tiers.map((t) => t.hoursBeforeStart)).size === tiers.length,
+          'Each tier needs a different number of hours',
+        )
+        .transform((tiers) => [...tiers].sort((a, b) => b.hoursBeforeStart - a.hoursBeforeStart)),
+    })
+    .optional(),
 });
 
 const eventFields = {

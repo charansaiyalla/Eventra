@@ -1,8 +1,11 @@
 import type { EmailService } from '../../infrastructure/email/email.service.js';
 import {
   bookingConfirmedTemplate,
+  eventCancelledTemplate,
   paymentFailedTemplate,
+  refundUpdateTemplate,
 } from '../../infrastructure/email/templates/commerce-emails.js';
+import { RefundModel } from '../refunds/refund.model.js';
 import { BookingModel } from '../bookings/booking.model.js';
 import { EventModel } from '../events/event.model.js';
 import type { OutboxService } from '../outbox/outbox.service.js';
@@ -85,6 +88,49 @@ export function registerCommerceNotifications(
       email: paymentFailedTemplate({
         reference: facts.booking.reference,
         eventTitle: facts.eventTitle,
+        url: facts.url,
+      }),
+    });
+  });
+
+  outbox.register('email.refund_update', async (payload) => {
+    const refund = await RefundModel.findById(String(payload.refundId)).lean();
+    if (!refund) return;
+    const facts = await bookingEmailFacts(refund.bookingId.toString(), clientUrl);
+    if (!facts) return;
+    const status = String(payload.status) as 'processing' | 'succeeded' | 'failed' | 'rejected';
+    await email.send({
+      to: facts.to,
+      category: `refund_${status}`,
+      idempotencyKey: `refund-${status}-${refund._id.toString()}`,
+      email: refundUpdateTemplate({
+        reference: facts.booking.reference,
+        eventTitle: facts.eventTitle,
+        amount: refund.amount,
+        currency: refund.currency,
+        status,
+        note: status === 'rejected' ? (refund.rejectionReason ?? null) : null,
+        url: facts.url,
+      }),
+    });
+  });
+
+  outbox.register('email.event_cancelled', async (payload) => {
+    const facts = await bookingEmailFacts(String(payload.bookingId), clientUrl);
+    if (!facts) return;
+    const event = await EventModel.findById(facts.booking.eventId).select('cancellation').lean();
+    const paid = facts.booking.totalAmount > 0 && facts.booking.paymentStatus !== 'unpaid';
+    await email.send({
+      to: facts.to,
+      category: 'event_cancelled',
+      idempotencyKey: `event-cancelled-${String(payload.bookingId)}`,
+      email: eventCancelledTemplate({
+        eventTitle: facts.eventTitle,
+        reason: event?.cancellation?.reason ?? 'The organizer cancelled this event.',
+        reference: facts.booking.reference,
+        refundNote: paid
+          ? "a full refund has been started. We'll email you when your bank confirms it."
+          : 'no payment was taken, so there is nothing to refund.',
         url: facts.url,
       }),
     });

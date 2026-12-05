@@ -27,6 +27,9 @@ export interface EventFormValues {
   refundPolicyText: string;
   additionalInfo: string;
   visibility: EventVisibility;
+  allowCancellation: boolean;
+  requiresApproval: boolean;
+  refundTiers: { hours: string; percent: string }[];
 }
 
 export const WIZARD_STEPS = [
@@ -81,6 +84,9 @@ export function defaultEventValues(): EventFormValues {
     refundPolicyText: '',
     additionalInfo: '',
     visibility: 'public',
+    allowCancellation: false,
+    requiresApproval: true,
+    refundTiers: [],
   };
 }
 
@@ -120,10 +126,24 @@ export function valuesFromEvent(event: OrganizerEvent): EventFormValues {
     refundPolicyText: event.policies.refundPolicyText ?? '',
     additionalInfo: event.policies.additionalInfo ?? '',
     visibility: event.visibility,
+    allowCancellation: event.policies.refundRules.allowCancellation,
+    requiresApproval: event.policies.refundRules.requiresApproval,
+    refundTiers: event.policies.refundRules.tiers.map((t) => ({
+      hours: String(t.hoursBeforeStart),
+      percent: String(t.refundBps / 100),
+    })),
   };
 }
 
 const orNull = (value: string) => (value.trim() === '' ? null : value.trim());
+
+/** "50" / "12.5" percent -> basis points (string arithmetic). */
+export function percentToBps(input: string): number | null {
+  const match = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(input.trim());
+  if (!match) return null;
+  const bps = Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'));
+  return bps <= 10_000 ? bps : null;
+}
 
 /** Wizard values -> API input. Wall-clock times are converted in the event's time zone. */
 export function inputFromValues(values: EventFormValues): EventInput & { title: string } {
@@ -150,6 +170,17 @@ export function inputFromValues(values: EventFormValues): EventInput & { title: 
       ageLimit: age !== null && Number.isFinite(age) ? age : null,
       refundPolicyText: orNull(values.refundPolicyText),
       additionalInfo: orNull(values.additionalInfo),
+      refundRules: {
+        allowCancellation: values.allowCancellation,
+        requiresApproval: values.requiresApproval,
+        tiers: values.refundTiers.flatMap((tier) => {
+          const hours = Number(tier.hours);
+          const bps = percentToBps(tier.percent);
+          return Number.isInteger(hours) && hours >= 0 && bps !== null
+            ? [{ hoursBeforeStart: hours, refundBps: bps }]
+            : [];
+        }),
+      },
     },
     visibility: values.visibility,
   };
