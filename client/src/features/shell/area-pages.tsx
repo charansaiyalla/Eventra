@@ -1,4 +1,4 @@
-import { CalendarRange, ShieldCheck, Ticket } from 'lucide-react';
+import { ShieldCheck, Ticket } from 'lucide-react';
 
 import { AreaHomePage } from './AreaHomePage';
 
@@ -11,19 +11,6 @@ export function CustomerHomePage() {
       icon={Ticket}
       emptyTitle="No tickets yet"
       emptyDescription="When you book an event, your tickets will appear here."
-    />
-  );
-}
-
-export function OrganizerHomePage() {
-  return (
-    <AreaHomePage
-      eyebrow="Organizer"
-      title="Organizer dashboard"
-      description="Manage your organization, team and events."
-      icon={CalendarRange}
-      emptyTitle="Nothing scheduled"
-      emptyDescription="Event management arrives in an upcoming release."
     />
   );
 }

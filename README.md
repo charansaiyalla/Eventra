@@ -22,6 +22,8 @@ infra config), `.github/` (CI workflows).
   [docs/authentication.md](docs/authentication.md)
 - User profile, email/password change, sessions, account deletion:
   [docs/accounts.md](docs/accounts.md)
+- Organizations (tenants), verification, settings, tenant isolation:
+  [docs/organizations.md](docs/organizations.md)
 
 ## Prerequisites
 

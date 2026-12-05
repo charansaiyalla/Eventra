@@ -12,6 +12,7 @@ import { createDirectDispatcher } from './infrastructure/email/create-email.js';
 import { QueueEmailDispatcher } from './infrastructure/email/dispatchers.js';
 import type { EmailDispatcher } from './infrastructure/email/email.types.js';
 import { Infrastructure } from './infrastructure/infrastructure.js';
+import { syncSystemRoles } from './modules/organizations/role.model.js';
 import { AppLifecycle } from './infrastructure/lifecycle/app-lifecycle.js';
 import { logger } from './infrastructure/logging/logger.js';
 import { createServices } from './services.js';
@@ -96,6 +97,8 @@ async function start(): Promise<void> {
     autoApply: !appConfig.isProduction,
     logger: logger.child({ component: 'indexes' }),
   });
+  // System roles are defined in code (@eventra/shared) and synced on every start.
+  await syncSystemRoles(logger);
 
   const services = createServices(appConfig, {
     emailDispatcher: createEmailDispatcher(infraConfig, infrastructure.redis.isConnected),

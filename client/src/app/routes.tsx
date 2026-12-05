@@ -156,13 +156,88 @@ const customerRoutes: RouteObject[] = [
   },
 ];
 
+const orgPage = (
+  load: () => Promise<{ Component: React.ComponentType }>,
+  title: string,
+  breadcrumb?: string,
+) => ({
+  handle: handle({ title, breadcrumb }),
+  lazy: load,
+});
+
 const organizerRoutes: RouteObject[] = [
   {
     index: true,
-    handle: handle({ title: 'Organizer', breadcrumb: 'Organizer' }),
+    ...orgPage(
+      async () => ({
+        Component: (await import('@/features/organizations/pages/OrganizerIndexPage'))
+          .OrganizerIndexPage,
+      }),
+      'Organizer',
+    ),
+  },
+  {
+    path: 'new',
+    ...orgPage(
+      async () => ({
+        Component: (await import('@/features/organizations/pages/CreateOrganizationPage'))
+          .CreateOrganizationPage,
+      }),
+      'Create organization',
+      'New organization',
+    ),
+  },
+  {
+    path: ':organizationId',
     lazy: async () => ({
-      Component: (await import('@/features/shell/area-pages')).OrganizerHomePage,
+      Component: (await import('@/features/organizations/pages/OrganizationScope'))
+        .OrganizationScope,
     }),
+    children: [
+      {
+        index: true,
+        ...orgPage(
+          async () => ({
+            Component: (await import('@/features/organizations/pages/OrganizationOverviewPage'))
+              .OrganizationOverviewPage,
+          }),
+          'Organization',
+        ),
+      },
+      {
+        path: 'edit',
+        ...orgPage(
+          async () => ({
+            Component: (await import('@/features/organizations/pages/EditOrganizationPage'))
+              .EditOrganizationPage,
+          }),
+          'Edit organization',
+          'Edit',
+        ),
+      },
+      {
+        path: 'settings',
+        ...orgPage(
+          async () => ({
+            Component: (await import('@/features/organizations/pages/OrganizationSettingsPage'))
+              .OrganizationSettingsPage,
+          }),
+          'Organization settings',
+          'Settings',
+        ),
+      },
+      {
+        path: 'verification',
+        ...orgPage(
+          async () => ({
+            Component: (await import('@/features/organizations/pages/VerificationPage'))
+              .VerificationPage,
+          }),
+          'Verification',
+          'Verification',
+        ),
+      },
+    ],
   },
 ];
 

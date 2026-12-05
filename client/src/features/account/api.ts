@@ -1,9 +1,8 @@
 import type { AuthUser, AvatarUploadSignature, ProfileUpdate } from '@eventra/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
 
 import { api, requestEnvelope } from '@/lib/api/api-client';
-import { ApiError } from '@/lib/api/api-error';
+import { uploadSignedImage } from '@/lib/media-upload';
 import { useAuthStore } from '@/stores/auth-store';
 
 export const accountKeys = {
@@ -34,45 +33,9 @@ export const accountApi = {
     api.get<{ googleEnabled: boolean; avatarUploadsEnabled: boolean }>('/auth/config', { signal }),
 };
 
-/**
- * Uploads directly from the browser to Cloudinary with the API-issued
- * signature (the file never passes through our API). Returns the reference
- * the API then validates and stores.
- */
+/** Signs, uploads to Cloudinary, and returns the reference to store as the avatar. */
 export async function uploadAvatarFile(file: File): Promise<{ publicId: string; version: number }> {
-  const signature = await accountApi.avatarSignature();
-  if (file.size > signature.maxBytes) {
-    throw new ApiError({
-      status: null,
-      code: 'FILE_TOO_LARGE',
-      message: 'Choose an image under 5 MB',
-    });
-  }
-  const form = new FormData();
-  form.append('file', file);
-  form.append('api_key', signature.apiKey);
-  form.append('timestamp', String(signature.timestamp));
-  form.append('signature', signature.signature);
-  form.append('folder', signature.folder);
-  form.append('public_id', signature.publicId);
-  form.append('allowed_formats', signature.allowedFormats);
-  try {
-    const { data } = await axios.post<{ public_id: string; version: number }>(
-      signature.uploadUrl,
-      form,
-      {
-        timeout: 60_000,
-      },
-    );
-    return { publicId: data.public_id, version: data.version };
-  } catch (error) {
-    throw new ApiError({
-      status: null,
-      code: 'UPLOAD_FAILED',
-      message: 'The image could not be uploaded. Try a JPG, PNG or WebP under 5 MB.',
-      cause: error,
-    });
-  }
+  return uploadSignedImage(await accountApi.avatarSignature(), file);
 }
 
 /** Profile from the API; kept in sync with the in-memory auth user. */

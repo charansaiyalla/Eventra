@@ -5,6 +5,7 @@ import { applyIndexes } from '../../../src/infrastructure/database/indexes/index
 import { indexedModels } from '../../../src/infrastructure/database/indexes/index-registry.js';
 import { MongoDatabase } from '../../../src/infrastructure/database/mongo.connection.js';
 import { logger } from '../../../src/infrastructure/logging/logger.js';
+import { syncSystemRoles } from '../../../src/modules/organizations/role.model.js';
 import { testInfrastructureConfig } from '../../infrastructure/helpers/infra-env.js';
 
 /**
@@ -29,6 +30,7 @@ export function useTestDatabase(name: string): void {
   beforeEach(async () => {
     const collections = await mongoose.connection.db!.collections();
     await Promise.all(collections.map((collection) => collection.deleteMany({})));
+    await syncSystemRoles();
   });
 
   afterAll(async () => {

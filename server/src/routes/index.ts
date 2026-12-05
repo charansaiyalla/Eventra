@@ -7,6 +7,10 @@ import { createShutdownMiddleware } from '../middleware/shutdown.middleware.js';
 import { createAuthRouter } from '../modules/auth/auth.routes.js';
 import { createExamplesRouter } from '../modules/examples/examples.routes.js';
 import { createHealthRouter } from '../modules/health/health.routes.js';
+import {
+  createAdminOrganizationsRouter,
+  createOrganizationsRouter,
+} from '../modules/organizations/organizations.routes.js';
 import { createUsersRouter } from '../modules/users/users.routes.js';
 import type { Services } from '../services.js';
 
@@ -49,6 +53,20 @@ export function createApiRouter({ config, lifecycle, services }: ApiRouterDeps):
       config,
       auth: services.auth,
       accounts: services.accounts,
+      authenticate: services.authenticate,
+    }),
+  );
+  router.use(
+    '/organizations',
+    createOrganizationsRouter({
+      organizations: services.organizations,
+      authenticate: services.authenticate,
+    }),
+  );
+  router.use(
+    '/admin/organizations',
+    createAdminOrganizationsRouter({
+      organizations: services.organizations,
       authenticate: services.authenticate,
     }),
   );

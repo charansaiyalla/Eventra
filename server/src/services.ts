@@ -16,6 +16,7 @@ import {
 } from './modules/auth/google-verifier.js';
 import { SessionService } from './modules/auth/session.service.js';
 import { VerificationTokenService } from './modules/auth/verification-token.service.js';
+import { OrganizationsService } from './modules/organizations/organizations.service.js';
 import { AccountService } from './modules/users/account.service.js';
 
 /** Application services, built once per app. Tests replace external edges (email, Google). */
@@ -29,6 +30,7 @@ export interface Services {
   authenticate: RequestHandler;
   media: MediaService;
   accounts: AccountService;
+  organizations: OrganizationsService;
 }
 
 export interface ServiceOverrides {
@@ -66,11 +68,15 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
     media,
     audit,
   );
+  const organizations = new OrganizationsService(config, media, audit);
+  // Organization owners must hand over ownership before deleting their account.
+  accounts.registerDeletionBlocker(organizations.ownershipBlocker);
 
   return {
     logger,
     media,
     accounts,
+    organizations,
     audit,
     email,
     sessions,

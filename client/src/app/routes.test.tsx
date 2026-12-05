@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { apiClient } from '@/lib/api/api-client';
+import { orgApi } from '@/features/organizations/api';
 import { useAuthStore } from '@/stores/auth-store';
 import { testSession } from '@/test/fixtures';
 import { renderRoutes } from '@/test/render';
@@ -9,6 +10,8 @@ import { renderRoutes } from '@/test/render';
 import { routes } from './routes';
 
 beforeEach(() => {
+  // A signed-in user without organizations sees organizer onboarding.
+  vi.spyOn(orgApi, 'mine').mockResolvedValue([]);
   // The public footer checks API health; answer it without a network.
   vi.spyOn(apiClient, 'request').mockResolvedValue({
     data: { success: true, message: 'ok', data: { status: 'healthy' }, meta: { requestId: 'x' } },
@@ -47,7 +50,7 @@ describe('routing', () => {
 
   it.each([
     ['/account', 'Welcome back', 'My account'],
-    ['/organizer', 'Organizer dashboard', 'Organizer'],
+    ['/organizer', 'Host events on Eventra', 'Organizer'],
     ['/admin', 'Platform overview', 'Super Admin'],
   ])('renders %s inside the application shell', async (path, heading, title) => {
     signInAs('super_admin');
@@ -87,7 +90,9 @@ describe('routing', () => {
     signInAs();
     const { router } = renderRoutes(routes, '/login?next=/organizer');
 
-    expect(await screen.findByRole('heading', { name: 'Organizer dashboard' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Host events on Eventra' }),
+    ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/organizer');
   });
 

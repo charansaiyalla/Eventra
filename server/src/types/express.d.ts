@@ -1,6 +1,7 @@
 import type { RateLimitInfo } from 'express-rate-limit';
 
 import type { AuthContext } from '../middleware/authenticate.middleware.js';
+import type { OrganizationContext } from '../middleware/authorize.middleware.js';
 
 declare global {
   namespace Express {
@@ -11,6 +12,8 @@ declare global {
       rateLimit?: RateLimitInfo;
       /** Set by the authenticate middleware on protected routes. */
       auth?: AuthContext;
+      /** Set by `authorize()` on organization routes. */
+      organization?: OrganizationContext;
     }
 
     interface Locals {

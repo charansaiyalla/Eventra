@@ -1,6 +1,8 @@
-import { LayoutDashboard, Settings, User } from 'lucide-react';
+import { Building2, LayoutDashboard, Plus, Settings, ShieldCheck, User } from 'lucide-react';
 
 import { UserMenu } from '@/features/auth/components/UserMenu';
+import { OrganizationSwitcher } from '@/features/organizations/components/OrganizationSwitcher';
+import { useOrganizationStore } from '@/stores/organization-store';
 
 import { AppShell } from './AppShell';
 import type { NavSection } from './nav';
@@ -20,11 +22,30 @@ const customerNav: NavSection[] = [
   },
 ];
 
-const organizerNav: NavSection[] = [
-  {
-    items: [{ label: 'Dashboard', to: '/organizer', icon: LayoutDashboard, end: true }],
-  },
-];
+/** Organizer navigation follows the active organization (from the URL or the switcher). */
+function organizerNav(organizationId: string | null): NavSection[] {
+  if (!organizationId) {
+    return [
+      {
+        items: [
+          { label: 'Overview', to: '/organizer', icon: LayoutDashboard, end: true },
+          { label: 'New organization', to: '/organizer/new', icon: Plus },
+        ],
+      },
+    ];
+  }
+  const base = `/organizer/${organizationId}`;
+  return [
+    {
+      title: 'Organization',
+      items: [
+        { label: 'Overview', to: base, icon: Building2, end: true },
+        { label: 'Settings', to: `${base}/settings`, icon: Settings },
+        { label: 'Verification', to: `${base}/verification`, icon: ShieldCheck },
+      ],
+    },
+  ];
+}
 
 const adminNav: NavSection[] = [
   {
@@ -37,7 +58,15 @@ export function CustomerLayout() {
 }
 
 export function OrganizerLayout() {
-  return <AppShell area="Organizer" sections={organizerNav} headerActions={<UserMenu />} />;
+  const activeOrganizationId = useOrganizationStore((state) => state.activeOrganizationId);
+  return (
+    <AppShell
+      area="Organizer"
+      sections={organizerNav(activeOrganizationId)}
+      sidebarTop={<OrganizationSwitcher />}
+      headerActions={<UserMenu />}
+    />
+  );
 }
 
 export function AdminLayout() {

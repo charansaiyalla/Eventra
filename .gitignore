@@ -43,3 +43,6 @@ yarn.lock
 
 # Development email outbox (contains verification links)
 .dev-mailbox/
+
+# Locally generated test credentials
+.dev-credentials.txt
