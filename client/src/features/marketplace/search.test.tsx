@@ -204,7 +204,9 @@ describe('event page', () => {
       'href',
       '/organizers/midnight-sound',
     );
-    expect(screen.getByRole('button', { name: /Get tickets/ })).toBeEnabled();
+    // Nothing selected yet: reserving is disabled until a quantity is chosen.
+    expect(screen.getByRole('button', { name: /Reserve tickets/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'More General admission' })).toBeEnabled();
   });
 
   it('explains cancelled events and disables sales', async () => {

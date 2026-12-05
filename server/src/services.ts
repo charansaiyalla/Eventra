@@ -22,6 +22,12 @@ import { WishlistService } from './modules/customers/wishlist.service.js';
 import { EventSearchService } from './modules/marketplace/event-search.service.js';
 import { MarketplaceService } from './modules/marketplace/marketplace.service.js';
 import { PublicEventsService } from './modules/marketplace/public-events.service.js';
+import {
+  createReservationExpiryWorker,
+  SweepOnlyScheduler,
+  type ExpiryScheduler,
+} from './modules/reservations/expiry-scheduler.js';
+import { ReservationsService } from './modules/reservations/reservations.service.js';
 import { TicketsService } from './modules/tickets/tickets.service.js';
 import { VenuesService } from './modules/venues/venues.service.js';
 import {
@@ -60,6 +66,7 @@ export interface Services {
   eventSearch: EventSearchService;
   wishlist: WishlistService;
   dashboard: DashboardService;
+  reservations: ReservationsService;
   /** Periodic sweeps contributed by feature modules (see jobs/maintenance.ts). */
   maintenanceTasks: MaintenanceTask[];
   /** Extra BullMQ workers contributed by feature modules (created in the worker process). */
@@ -77,6 +84,8 @@ export interface ServiceOverrides {
   logger?: Logger;
   /** Replaces the Cloudinary client (tests). */
   media?: MediaService;
+  /** Reservation expiry scheduling (BullMQ in the API when Redis is up). */
+  expiryScheduler?: ExpiryScheduler;
 }
 
 export function createServices(config: AppConfig, overrides: ServiceOverrides = {}): Services {
@@ -119,11 +128,6 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
   const mediaCleanup = new MediaCleanupService(media, logger.child({ component: 'media-cleanup' }));
   const eventMedia = new EventMediaService(events, media, mediaCleanup, audit);
   const tickets = new TicketsService(events, audit);
-  const publicEvents = new PublicEventsService(media);
-  const marketplace = new MarketplaceService(publicEvents, audit);
-  const eventSearch = new EventSearchService(publicEvents, categories, events, tickets);
-  const wishlist = new WishlistService(publicEvents);
-  const dashboard = new DashboardService(wishlist);
   const maintenanceTasks: MaintenanceTask[] = [
     {
       // Sales windows open and close with time: keep discovery's pricing summary fresh.
@@ -132,6 +136,32 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
       run: (now) => tickets.refreshPublishedPricing(now),
     },
   ];
+  const publicEvents = new PublicEventsService(media);
+  const marketplace = new MarketplaceService(publicEvents, audit);
+  const eventSearch = new EventSearchService(publicEvents, categories, events, tickets);
+  const wishlist = new WishlistService(publicEvents);
+  const dashboard = new DashboardService(wishlist);
+  const reservations = new ReservationsService(
+    config.commerce,
+    tickets,
+    publicEvents,
+    overrides.expiryScheduler ?? new SweepOnlyScheduler(),
+    logger.child({ component: 'reservations' }),
+    events,
+  );
+  maintenanceTasks.push(
+    {
+      // Recovery path for missed / lost expiry jobs; expiry is idempotent.
+      name: 'reservation-expiry',
+      intervalMs: 30_000,
+      run: (now) => reservations.sweepExpired(now),
+    },
+    {
+      name: 'reservation-reconcile',
+      intervalMs: 5 * 60_000,
+      run: () => reservations.reconcile(),
+    },
+  );
 
   return {
     logger,
@@ -151,8 +181,16 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
     eventSearch,
     wishlist,
     dashboard,
+    reservations,
     maintenanceTasks,
-    workers: [],
+    workers: [
+      (redis, workerLogger) =>
+        createReservationExpiryWorker(
+          redis,
+          (groupId) => reservations.expireGroup(groupId),
+          workerLogger,
+        ),
+    ],
     audit,
     email,
     sessions,

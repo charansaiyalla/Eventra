@@ -4,6 +4,10 @@ import { CategoryModel } from '../../../modules/catalog/category.model.js';
 import { WishlistItemModel } from '../../../modules/customers/wishlist.model.js';
 import { EventModel } from '../../../modules/events/event.model.js';
 import { MediaDeletionModel } from '../../../modules/media/media-deletion.model.js';
+import {
+  CustomerQuotaModel,
+  ReservationModel,
+} from '../../../modules/reservations/reservation.model.js';
 import { TicketTypeModel } from '../../../modules/tickets/ticket-type.model.js';
 import { VenueModel } from '../../../modules/venues/venue.model.js';
 import { VerificationTokenModel } from '../../../modules/auth/verification-token.model.js';
@@ -31,4 +35,6 @@ export const indexedModels: readonly IndexedModel[] = [
   MediaDeletionModel,
   TicketTypeModel,
   WishlistItemModel,
+  ReservationModel,
+  CustomerQuotaModel,
 ];

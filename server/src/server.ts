@@ -16,6 +16,7 @@ import { syncSystemRoles } from './modules/organizations/role.model.js';
 import { AppLifecycle } from './infrastructure/lifecycle/app-lifecycle.js';
 import { logger } from './infrastructure/logging/logger.js';
 import { buildMaintenanceTasks, InProcessMaintenance } from './jobs/maintenance.js';
+import { BullMqExpiryScheduler } from './modules/reservations/expiry-scheduler.js';
 import { createServices } from './services.js';
 
 const lifecycle = new AppLifecycle();
@@ -101,8 +102,18 @@ async function start(): Promise<void> {
   // System roles are defined in code (@eventra/shared) and synced on every start.
   await syncSystemRoles(logger);
 
+  const expiryScheduler = infrastructure.redis.isConnected
+    ? new BullMqExpiryScheduler(infraConfig.redis, logger.child({ component: 'reservations' }))
+    : undefined;
+  if (expiryScheduler) {
+    lifecycle.registerShutdownHook({
+      name: 'reservation-queue',
+      run: () => expiryScheduler.close(),
+    });
+  }
   const services = createServices(appConfig, {
     emailDispatcher: createEmailDispatcher(infraConfig, infrastructure.redis.isConnected),
+    ...(expiryScheduler && { expiryScheduler }),
   });
   services.auth.logEphemeralSecretsWarning();
 

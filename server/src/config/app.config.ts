@@ -34,6 +34,12 @@ export interface AppConfig {
   google: { clientId?: string };
   /** Cloudinary, enabled only when all three credentials are configured. */
   media: { cloudinary?: { cloudName: string; apiKey: string; apiSecret: string } };
+  commerce: CommerceConfig;
+}
+
+export interface CommerceConfig {
+  /** Reservation hold time, in milliseconds. */
+  reservationTtlMs: number;
 }
 
 export interface AuthConfig {
@@ -101,6 +107,7 @@ export function buildAppConfig(source: Env): AppConfig {
       delivery: source.EMAIL_DELIVERY,
     },
     google: { clientId: source.GOOGLE_CLIENT_ID },
+    commerce: { reservationTtlMs: source.RESERVATION_TTL_MINUTES * 60_000 },
     media: {
       cloudinary:
         source.CLOUDINARY_CLOUD_NAME && source.CLOUDINARY_API_KEY && source.CLOUDINARY_API_SECRET

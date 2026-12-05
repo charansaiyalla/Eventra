@@ -23,6 +23,7 @@ import {
   createPublicEventsRouter,
 } from '../modules/marketplace/public-events.routes.js';
 import { createCustomerRouter } from '../modules/customers/customers.routes.js';
+import { createReservationsRouter } from '../modules/reservations/reservations.routes.js';
 import { createTicketsRouter } from '../modules/tickets/tickets.routes.js';
 import { createVenuesRouter } from '../modules/venues/venues.routes.js';
 import {
@@ -122,6 +123,14 @@ export function createApiRouter({ config, lifecycle, services }: ApiRouterDeps):
   router.use('/organizations/:organizationId', services.authenticate, createTeamRouter(teamDeps));
   router.use('/categories', createCategoriesRouter({ categories: services.categories }));
   router.use('/events', createPublicEventsRouter({ search: services.eventSearch }));
+  router.use(
+    '/reservations',
+    createReservationsRouter({
+      reservations: services.reservations,
+      authenticate: services.authenticate,
+      rateLimitsEnabled: config.auth.rateLimitsEnabled,
+    }),
+  );
   router.use('/organizers', createOrganizersRouter({ search: services.eventSearch }));
   router.use(
     '/marketplace',

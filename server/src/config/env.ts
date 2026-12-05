@@ -98,6 +98,10 @@ const envSchema = z
     /** queue: BullMQ with retries (needs Redis + worker). direct: send in-process. */
     EMAIL_DELIVERY: withDefault(z.enum(['queue', 'direct']), 'queue'),
 
+    // --- Commerce -------------------------------------------------------------
+    /** How long reserved tickets are held for checkout. */
+    RESERVATION_TTL_MINUTES: withDefault(z.coerce.number().int().min(2).max(30), 10),
+
     // --- Future integrations: optional until their module wires them up -----
     RAZORPAY_KEY_ID: optional(z.string().min(1)),
     RAZORPAY_KEY_SECRET: secret(8),

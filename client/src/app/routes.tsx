@@ -426,6 +426,19 @@ export const routes: RouteObject[] = [
         element: <RequireAuth />,
         children: [
           {
+            // Checkout keeps the public look but needs a signed-in customer.
+            element: <PublicLayout />,
+            children: [
+              {
+                path: '/checkout/:groupId',
+                handle: handle({ title: 'Checkout' }),
+                lazy: async () => ({
+                  Component: (await import('@/features/checkout/pages/CheckoutPage')).CheckoutPage,
+                }),
+              },
+            ],
+          },
+          {
             path: '/account',
             lazy: async () => ({
               Component: (await import('@/layouts/area-layouts')).CustomerLayout,

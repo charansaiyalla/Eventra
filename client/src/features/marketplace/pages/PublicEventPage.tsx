@@ -1,4 +1,4 @@
-import { formatPaise, type EventImage, type PublicEventDetail } from '@eventra/shared';
+import type { EventImage } from '@eventra/shared';
 import {
   AlertTriangle,
   BadgeCheck,
@@ -7,7 +7,6 @@ import {
   MapPin,
   MonitorSmartphone,
   Share2,
-  Ticket,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
@@ -20,8 +19,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { TicketSelector } from '@/features/checkout/TicketSelector';
 import { WishlistButton } from '@/features/customer/WishlistButton';
-import { SALE_STATE } from '@/features/tickets/labels';
 import { formatEventDateTime } from '@/lib/zoned-time';
 
 import { usePublicEvent } from '../api';
@@ -70,40 +69,6 @@ function Gallery({ images }: { images: EventImage[] }) {
         </DialogContent>
       </Dialog>
     </section>
-  );
-}
-
-function TicketList({ event }: { event: PublicEventDetail }) {
-  if (event.tickets.length === 0) {
-    return <p className="text-sm text-muted">Tickets are not on sale yet.</p>;
-  }
-  return (
-    <ul className="grid gap-3">
-      {event.tickets.map((ticket) => {
-        const state = SALE_STATE[ticket.saleState];
-        const low = ticket.saleState === 'on_sale' && ticket.availableQuantity <= 10;
-        return (
-          <li key={ticket.id} className="grid gap-1 rounded-card border border-border p-4">
-            <div className="flex items-start justify-between gap-3">
-              <span className="font-medium">{ticket.name}</span>
-              <span className="font-heading text-lg font-semibold">
-                {ticket.price === 0 ? 'Free' : formatPaise(ticket.price, ticket.currency)}
-              </span>
-            </div>
-            {ticket.description && <p className="text-sm text-muted">{ticket.description}</p>}
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <Badge variant={state.variant}>{state.label}</Badge>
-              {low && <span className="text-warning">Only {ticket.availableQuantity} left</span>}
-              {ticket.saleState === 'not_started' && ticket.salesStartAt && (
-                <span className="text-muted">
-                  Opens {formatEventDateTime(ticket.salesStartAt, event.timezone)}
-                </span>
-              )}
-            </div>
-          </li>
-        );
-      })}
-    </ul>
   );
 }
 
@@ -323,18 +288,8 @@ export function PublicEventPage() {
                 </h2>
                 <span className="text-sm text-muted">{priceLabel(event)}</span>
               </div>
-              <TicketList event={event} />
+              <TicketSelector event={event} />
               <div className="grid gap-2">
-                <Button
-                  variant="primary"
-                  size="lg"
-                  disabled={!event.available}
-                  onClick={() =>
-                    document.getElementById('tickets')?.scrollIntoView({ behavior: 'smooth' })
-                  }
-                >
-                  <Ticket aria-hidden /> {event.available ? 'Get tickets' : 'Not on sale'}
-                </Button>
                 {event.status === 'published' && (
                   <WishlistButton eventId={event.id} eventTitle={event.title} />
                 )}

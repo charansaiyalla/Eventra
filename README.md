@@ -38,6 +38,8 @@ infra config), `.github/` (CI workflows).
   [docs/marketplace.md](docs/marketplace.md)
 - Customer dashboard and wishlist:
   [docs/customers.md](docs/customers.md)
+- Reservation engine, inventory holds, expiry jobs:
+  [docs/reservations.md](docs/reservations.md)
 
 ## Prerequisites
 
