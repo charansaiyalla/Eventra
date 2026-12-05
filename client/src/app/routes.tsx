@@ -297,6 +297,16 @@ const organizerRoutes: RouteObject[] = [
         ],
       },
       {
+        path: 'venues',
+        ...orgPage(
+          async () => ({
+            Component: (await import('@/features/venues/pages/VenuesPage')).VenuesPage,
+          }),
+          'Venues',
+          'Venues',
+        ),
+      },
+      {
         path: 'team',
         handle: handle({ breadcrumb: 'Team' }),
         children: [

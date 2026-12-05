@@ -33,6 +33,8 @@ export const eventLocationInputSchema = z
   .superRefine((value, ctx) => {
     const physical = value.type !== 'online';
     if (!physical) return;
+    // A saved venue supplies the address (resolved server-side).
+    if (value.venueId && !value.city && !value.countryCode) return;
     const country = findCountry(value.countryCode ?? undefined);
     if (!value.countryCode) {
       ctx.addIssue({ code: 'custom', path: ['countryCode'], message: 'Choose a country' });

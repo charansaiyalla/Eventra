@@ -46,6 +46,7 @@ export const WIZARD_STEPS = [
     fields: ['timezone', 'startsAt', 'endsAt', 'salesStartAt', 'salesEndAt'],
   },
   { key: 'location', label: 'Location', fields: ['location'] },
+  { key: 'media', label: 'Media', fields: ['coverImage', 'gallery'] },
   { key: 'review', label: 'Review', fields: [] },
 ] as const;
 export type WizardStep = (typeof WIZARD_STEPS)[number]['key'];

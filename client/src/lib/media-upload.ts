@@ -13,6 +13,7 @@ export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 export async function uploadSignedImage(
   signature: AvatarUploadSignature,
   file: File,
+  onProgress?: (percent: number) => void,
 ): Promise<{ publicId: string; version: number }> {
   if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
     throw new ApiError({
@@ -42,6 +43,9 @@ export async function uploadSignedImage(
       form,
       {
         timeout: 60_000,
+        onUploadProgress: (event) => {
+          if (onProgress && event.total) onProgress(Math.round((event.loaded / event.total) * 100));
+        },
       },
     );
     return { publicId: data.public_id, version: data.version };

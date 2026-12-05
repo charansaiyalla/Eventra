@@ -30,6 +30,8 @@ infra config), `.github/` (CI workflows).
   [docs/catalog.md](docs/catalog.md)
 - Events: model, lifecycle, publishing rules, organizer API and wizard:
   [docs/events.md](docs/events.md)
+- Event images (Cloudinary setup), venues, maintenance jobs:
+  [docs/media-venues.md](docs/media-venues.md)
 
 ## Prerequisites
 

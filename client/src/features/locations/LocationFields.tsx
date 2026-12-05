@@ -7,6 +7,7 @@ import {
   type EventLocationType,
 } from '@eventra/shared';
 import { Globe, MapPin, MonitorSmartphone } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
@@ -34,6 +35,10 @@ interface Props {
   /** Hide the online/offline/hybrid picker (e.g. venues are always physical). */
   physicalOnly?: boolean;
   disabled?: boolean;
+  /** Rendered between the type picker and the address (e.g. a saved-venue picker). */
+  beforeAddress?: ReactNode;
+  /** Hide the address fields (a saved venue supplies them). */
+  hideAddress?: boolean;
 }
 
 /**
@@ -47,6 +52,8 @@ export function LocationFields({
   errors = {},
   physicalOnly = false,
   disabled,
+  beforeAddress,
+  hideAddress = false,
 }: Props) {
   const set = (patch: Partial<EventLocationInput>) => onChange({ ...value, ...patch });
   const country = findCountry(value.countryCode ?? DEFAULT_COUNTRY_CODE);
@@ -108,7 +115,9 @@ export function LocationFields({
         </fieldset>
       )}
 
-      {physical && (
+      {physical && beforeAddress}
+
+      {physical && !hideAddress && (
         <div className="grid gap-5 sm:grid-cols-2">
           <FormField label="Venue name" error={errors.venueName} className="sm:col-span-2">
             <Input

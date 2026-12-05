@@ -88,3 +88,22 @@ export function cityKey(city: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 }
+
+/** Facilities a venue can list (the client renders labels; the API validates keys). */
+export const VENUE_FACILITIES = [
+  'parking',
+  'wheelchair_access',
+  'restrooms',
+  'food_court',
+  'bar',
+  'air_conditioning',
+  'wifi',
+  'cloakroom',
+  'first_aid',
+  'seating',
+  'stage',
+  'sound_system',
+  'outdoor',
+  'family_friendly',
+] as const;
+export type VenueFacility = (typeof VENUE_FACILITIES)[number];

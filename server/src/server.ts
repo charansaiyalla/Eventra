@@ -15,6 +15,7 @@ import { Infrastructure } from './infrastructure/infrastructure.js';
 import { syncSystemRoles } from './modules/organizations/role.model.js';
 import { AppLifecycle } from './infrastructure/lifecycle/app-lifecycle.js';
 import { logger } from './infrastructure/logging/logger.js';
+import { buildMaintenanceTasks, InProcessMaintenance } from './jobs/maintenance.js';
 import { createServices } from './services.js';
 
 const lifecycle = new AppLifecycle();
@@ -104,6 +105,20 @@ async function start(): Promise<void> {
     emailDispatcher: createEmailDispatcher(infraConfig, infrastructure.redis.isConnected),
   });
   services.auth.logEphemeralSecretsWarning();
+
+  // Background sweeps normally run in the worker process (BullMQ). Without
+  // Redis (local development) run them here so expiries and cleanup still happen.
+  if (!infrastructure.redis.isConnected) {
+    const maintenance = new InProcessMaintenance(
+      buildMaintenanceTasks(services),
+      logger.child({ component: 'maintenance' }),
+    );
+    maintenance.start();
+    lifecycle.registerShutdownHook({
+      name: 'maintenance',
+      run: () => Promise.resolve(maintenance.stop()),
+    });
+  }
 
   const httpServer = createServer(createApp({ config: appConfig, lifecycle, services }));
   server = httpServer;

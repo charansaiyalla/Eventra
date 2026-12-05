@@ -33,11 +33,13 @@ import { usePublicCategories } from '@/features/catalog/api';
 import { LocationFields, type LocationErrors } from '@/features/locations/LocationFields';
 import { can } from '@/features/organizations/api';
 import { useScopedOrganization } from '@/features/organizations/use-scoped-organization';
+import { VenuePicker } from '@/features/venues/VenuePicker';
 import { getErrorMessage, normalizeApiError } from '@/lib/api/api-error';
 import { cn } from '@/lib/utils';
 import { COMMON_TIME_ZONES } from '@/lib/zoned-time';
 
 import { eventsApi, useApplyEvent, useEventReadiness, useOrganizerEvent } from '../api';
+import { EventMediaManager } from '../components/EventMediaManager';
 import { EventPreview } from '../components/EventPreview';
 import {
   WIZARD_STEPS,
@@ -90,7 +92,10 @@ function EventWizard({ initial }: { initial: Parameters<typeof valuesFromEvent>[
   const applyEvent = useApplyEvent(org.id);
   const categories = usePublicCategories();
   const readiness = useEventReadiness(org.id, initial?.id);
-  const [event, setEvent] = useState(initial);
+  const [savedEvent, setEvent] = useState(initial);
+  // The cache also receives media / lifecycle changes made elsewhere; prefer it.
+  const live = useOrganizerEvent(org.id, savedEvent?.id);
+  const event = live.data ?? savedEvent;
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const readOnly = event !== null && !['draft', 'published'].includes(event.status);
   const canEdit = event ? can(org, 'event.update') : can(org, 'event.create');
@@ -462,6 +467,14 @@ function EventWizard({ initial }: { initial: Parameters<typeof valuesFromEvent>[
                         value={field.value}
                         onChange={field.onChange}
                         errors={locationErrors}
+                        hideAddress={Boolean(field.value.venueId)}
+                        beforeAddress={
+                          <VenuePicker
+                            organizationId={org.id}
+                            value={field.value}
+                            onChange={field.onChange}
+                          />
+                        }
                       />
                     )}
                   />
@@ -470,6 +483,15 @@ function EventWizard({ initial }: { initial: Parameters<typeof valuesFromEvent>[
             </Card>
           )}
         </fieldset>
+
+        {step === 'media' &&
+          (event ? (
+            <EventMediaManager event={event} disabled={readOnly || !canEdit} />
+          ) : (
+            <InlineAlert variant="info">
+              Save the draft first, then add a cover image and gallery.
+            </InlineAlert>
+          ))}
 
         {step === 'review' && (
           <div className="grid gap-6">

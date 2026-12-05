@@ -14,7 +14,7 @@ import type {
 } from '../../../src/modules/auth/google-verifier.js';
 import { UserModel } from '../../../src/modules/users/user.model.js';
 import { createApp } from '../../../src/app.js';
-import { createServices, type Services } from '../../../src/services.js';
+import { createServices, type ServiceOverrides, type Services } from '../../../src/services.js';
 import { AppError } from '../../../src/utils/app-error.js';
 import { TEST_CLIENT_URL, buildTestConfig, type ConfigOverrides } from '../../helpers/test-app.js';
 
@@ -53,7 +53,10 @@ export interface AuthHarness {
   google: FakeGoogleVerifier;
 }
 
-export function createAuthHarness(overrides: ConfigOverrides = {}): AuthHarness {
+export function createAuthHarness(
+  overrides: ConfigOverrides = {},
+  serviceOverrides: Pick<ServiceOverrides, 'media'> = {},
+): AuthHarness {
   const config = buildTestConfig(
     {},
     { ...overrides, auth: { rateLimitsEnabled: false, ...overrides.auth } },
@@ -63,6 +66,7 @@ export function createAuthHarness(overrides: ConfigOverrides = {}): AuthHarness 
   const services = createServices(config, {
     emailDispatcher: new DirectEmailDispatcher(mail, logger),
     googleVerifier: google,
+    ...serviceOverrides,
   });
   const app = createApp({ config, lifecycle: new AppLifecycle(), services });
   return { app, config, services, mail, google };

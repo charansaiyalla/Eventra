@@ -105,4 +105,88 @@ export class MediaService {
       });
     }
   }
+
+  /**
+   * Reads an uploaded image's real properties from Cloudinary's Admin API, so
+   * size / format / dimension limits don't depend on what the browser claims.
+   * Returns null when the asset does not exist.
+   */
+  async inspectImage(publicId: string): Promise<ImageDetails | null> {
+    const { cloudName, apiKey, apiSecret } = this.requireConfig();
+    const url = `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/resources/image/upload/${publicId
+      .split('/')
+      .map(encodeURIComponent)
+      .join('/')}`;
+    const response = await this.request(url, {
+      headers: {
+        Authorization: `Basic ${Buffer.from(`${apiKey}:${apiSecret}`).toString('base64')}`,
+      },
+    });
+    if (response.status === 404) return null;
+    if (!response.ok) throw this.providerError(`inspect failed with HTTP ${response.status}`);
+    const body = (await response.json()) as {
+      public_id: string;
+      version: number;
+      format: string;
+      bytes: number;
+      width: number;
+      height: number;
+    };
+    return {
+      publicId: body.public_id,
+      version: body.version,
+      format: body.format,
+      bytes: body.bytes,
+      width: body.width,
+      height: body.height,
+    };
+  }
+
+  /** Deletes an asset (idempotent: "not found" counts as deleted). */
+  async destroyImage(publicId: string): Promise<'deleted' | 'not_found'> {
+    const { cloudName, apiKey, apiSecret } = this.requireConfig();
+    const timestamp = Math.floor(Date.now() / 1000);
+    const params = { invalidate: 'true', public_id: publicId, timestamp };
+    const form = new URLSearchParams({
+      ...Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)])),
+      api_key: apiKey,
+      signature: this.sign(params, apiSecret),
+    });
+    const response = await this.request(
+      `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/destroy`,
+      { method: 'POST', body: form },
+    );
+    if (!response.ok) throw this.providerError(`destroy failed with HTTP ${response.status}`);
+    const body = (await response.json()) as { result?: string };
+    if (body.result === 'ok') return 'deleted';
+    if (body.result === 'not found') return 'not_found';
+    throw this.providerError(`destroy returned ${body.result ?? 'no result'}`);
+  }
+
+  private async request(url: string, init: RequestInit): Promise<Response> {
+    try {
+      return await fetch(url, { ...init, signal: AbortSignal.timeout(10_000) });
+    } catch (cause) {
+      throw this.providerError('request failed', cause);
+    }
+  }
+
+  private providerError(detail: string, cause?: unknown): AppError {
+    return new AppError({
+      statusCode: 502,
+      code: 'MEDIA_PROVIDER_ERROR',
+      message: 'The image service is not responding. Try again shortly.',
+      isOperational: true,
+      cause: cause ?? new Error(`Cloudinary ${detail}`),
+    });
+  }
+}
+
+export interface ImageDetails {
+  publicId: string;
+  version: number;
+  format: string;
+  bytes: number;
+  width: number;
+  height: number;
 }

@@ -1,5 +1,5 @@
 import type { CategoryIcon, EventSort } from '../constants/catalog.js';
-import type { EventLocationType } from '../constants/locations.js';
+import type { EventLocationType, VenueFacility } from '../constants/locations.js';
 
 /** Full category record (platform administration). */
 export interface Category {
@@ -80,4 +80,28 @@ export interface DiscoveryFilters {
   sort?: EventSort;
   page?: number;
   limit?: number;
+}
+
+export interface Venue {
+  id: string;
+  organizationId: string;
+  name: string;
+  description: string | null;
+  /** Always a physical (`offline`) location. */
+  location: EventLocation;
+  capacity: number | null;
+  facilities: VenueFacility[];
+  contact: { name: string | null; email: string | null; phone: string | null };
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VenueInput {
+  name: string;
+  description?: string | null;
+  location: EventLocationInput;
+  capacity?: number | null;
+  facilities?: VenueFacility[];
+  contact?: Partial<Venue['contact']>;
 }

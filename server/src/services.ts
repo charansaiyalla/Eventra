@@ -1,17 +1,23 @@
+import type { Worker } from 'bullmq';
 import type { RequestHandler } from 'express';
 import type { Logger } from 'pino';
 
 import type { AppConfig } from './config/app.config.js';
+import type { RedisConfig } from './config/infrastructure.config.js';
 import { createDirectDispatcher } from './infrastructure/email/create-email.js';
 import { EmailService } from './infrastructure/email/email.service.js';
 import type { EmailDispatcher } from './infrastructure/email/email.types.js';
+import type { MaintenanceTask } from './jobs/maintenance.js';
 import { logger as defaultLogger } from './infrastructure/logging/logger.js';
 import { MediaService } from './infrastructure/media/cloudinary.js';
 import { createAuthenticate } from './middleware/authenticate.middleware.js';
 import { AuditService } from './modules/audit/audit.service.js';
 import { AuthService } from './modules/auth/auth.service.js';
 import { CategoriesService } from './modules/catalog/categories.service.js';
+import { EventMediaService } from './modules/events/event-media.service.js';
 import { EventsService } from './modules/events/events.service.js';
+import { MediaCleanupService } from './modules/media/media-cleanup.service.js';
+import { VenuesService } from './modules/venues/venues.service.js';
 import {
   GoogleAuthLibraryVerifier,
   type GoogleTokenVerifier,
@@ -39,12 +45,26 @@ export interface Services {
   roles: RolesService;
   categories: CategoriesService;
   events: EventsService;
+  eventMedia: EventMediaService;
+  venues: VenuesService;
+  mediaCleanup: MediaCleanupService;
+  /** Periodic sweeps contributed by feature modules (see jobs/maintenance.ts). */
+  maintenanceTasks: MaintenanceTask[];
+  /** Extra BullMQ workers contributed by feature modules (created in the worker process). */
+  workers: WorkerFactory[];
 }
+
+export type WorkerFactory = (
+  redis: Pick<RedisConfig, 'url' | 'connectTimeoutMs'>,
+  logger: Logger,
+) => Worker;
 
 export interface ServiceOverrides {
   emailDispatcher?: EmailDispatcher;
   googleVerifier?: GoogleTokenVerifier;
   logger?: Logger;
+  /** Replaces the Cloudinary client (tests). */
+  media?: MediaService;
 }
 
 export function createServices(config: AppConfig, overrides: ServiceOverrides = {}): Services {
@@ -66,7 +86,7 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
     logger.child({ component: 'auth' }),
   );
 
-  const media = new MediaService(config.media);
+  const media = overrides.media ?? new MediaService(config.media);
   const accounts = new AccountService(
     config,
     auth,
@@ -82,7 +102,10 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
   const team = new TeamService(config, email, audit);
   const roles = new RolesService(audit);
   const categories = new CategoriesService(media, audit);
-  const events = new EventsService(categories, media, audit);
+  const venues = new VenuesService(audit);
+  const events = new EventsService(categories, media, audit, venues);
+  const mediaCleanup = new MediaCleanupService(media, logger.child({ component: 'media-cleanup' }));
+  const eventMedia = new EventMediaService(events, media, mediaCleanup, audit);
 
   return {
     logger,
@@ -93,6 +116,11 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
     roles,
     categories,
     events,
+    eventMedia,
+    venues,
+    mediaCleanup,
+    maintenanceTasks: [],
+    workers: [],
     audit,
     email,
     sessions,

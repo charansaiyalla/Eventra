@@ -1,4 +1,5 @@
 import type {
+  AvatarUploadSignature,
   EventInput,
   EventStatus,
   OrganizerEvent,
@@ -54,6 +55,20 @@ export const eventsApi = {
     api.post<OrganizerEvent>(`${base(orgId)}/${eventId}/cancel`, { reason }),
   archive: (orgId: string, eventId: string) =>
     api.post<OrganizerEvent>(`${base(orgId)}/${eventId}/archive`),
+  mediaSignature: (orgId: string, eventId: string, kind: 'cover' | 'gallery') =>
+    api.post<AvatarUploadSignature>(`${base(orgId)}/${eventId}/media/upload-signature`, { kind }),
+  setCover: (orgId: string, eventId: string, publicId: string, alt?: string | null) =>
+    api.put<OrganizerEvent>(`${base(orgId)}/${eventId}/media/cover`, { publicId, alt }),
+  removeCover: (orgId: string, eventId: string) =>
+    api.delete<OrganizerEvent>(`${base(orgId)}/${eventId}/media/cover`),
+  addGalleryImage: (orgId: string, eventId: string, publicId: string) =>
+    api.post<OrganizerEvent>(`${base(orgId)}/${eventId}/media/gallery`, { publicId }),
+  removeGalleryImage: (orgId: string, eventId: string, imageId: string) =>
+    api.delete<OrganizerEvent>(`${base(orgId)}/${eventId}/media/gallery/${imageId}`),
+  reorderGallery: (orgId: string, eventId: string, ids: string[]) =>
+    api.put<OrganizerEvent>(`${base(orgId)}/${eventId}/media/gallery/order`, { ids }),
+  setImageAlt: (orgId: string, eventId: string, imageId: string, alt: string) =>
+    api.patch<OrganizerEvent>(`${base(orgId)}/${eventId}/media/images/${imageId}`, { alt }),
   duplicate: (orgId: string, eventId: string) =>
     api.post<OrganizerEvent>(`${base(orgId)}/${eventId}/duplicate`),
 };

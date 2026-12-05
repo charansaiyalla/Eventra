@@ -1,4 +1,9 @@
-import { ALL_PERMISSIONS, type Organization, type Permission } from '@eventra/shared';
+import {
+  ALL_PERMISSIONS,
+  type Organization,
+  type OrganizerEvent,
+  type Permission,
+} from '@eventra/shared';
 import type { AuthSessionResponse, AuthUser } from '@eventra/shared';
 
 export function testUser(overrides: Partial<AuthUser> = {}): AuthUser {
@@ -78,6 +83,55 @@ export function testOrganization(
       permissions,
       isOwner: permissions.length === ALL_PERMISSIONS.length,
     },
+    ...overrides,
+  };
+}
+
+export function testEvent(overrides: Partial<OrganizerEvent> = {}): OrganizerEvent {
+  return {
+    id: 'e1',
+    organizationId: 'o1',
+    title: 'Midnight Jazz',
+    slug: 'midnight-jazz',
+    summary: 'Live jazz',
+    description: 'Three sets of live jazz with guests and a late bar.',
+    category: { id: 'c1', name: 'Music', slug: 'music', isActive: true },
+    subcategory: null,
+    tags: ['jazz'],
+    startsAt: '2026-12-24T14:30:00.000Z',
+    endsAt: '2026-12-24T17:30:00.000Z',
+    timezone: 'Asia/Kolkata',
+    salesStartAt: null,
+    salesEndAt: null,
+    location: {
+      type: 'offline',
+      venueId: null,
+      venueName: 'Lamakaan',
+      addressLine: null,
+      area: null,
+      city: 'Hyderabad',
+      cityKey: 'hyderabad',
+      stateCode: 'TG',
+      state: 'Telangana',
+      countryCode: 'IN',
+      postalCode: null,
+      formattedAddress: 'Lamakaan, Hyderabad, Telangana, India',
+      coordinates: null,
+      onlinePlatform: null,
+    },
+    coverImage: null,
+    gallery: [],
+    policies: { ageLimit: 18, refundPolicyText: null, additionalInfo: null },
+    visibility: 'public',
+    status: 'draft',
+    isFeatured: false,
+    pricing: { currency: 'INR', minPrice: null, maxPrice: null, available: false },
+    publishedAt: null,
+    cancellation: null,
+    archivedAt: null,
+    createdAt: '2026-12-01T00:00:00.000Z',
+    updatedAt: '2026-12-01T00:00:00.000Z',
+    version: 3,
     ...overrides,
   };
 }

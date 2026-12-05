@@ -19,7 +19,13 @@ import { escapeRegex, isDuplicateKey, paginationMeta, toObjectId } from '../../u
 import type { RequestContext } from '../../utils/request-context.js';
 import type { AuditService } from '../audit/audit.service.js';
 import type { CategoriesService } from '../catalog/categories.service.js';
-import { normalizeLocation, serializeLocation, toStoredLocation } from '../locations/location.js';
+import {
+  normalizeLocation,
+  serializeLocation,
+  toStoredLocation,
+  type EventLocationInputParsed,
+} from '../locations/location.js';
+import type { VenuesService } from '../venues/venues.service.js';
 import { nextAvailableSlug, slugify } from '../organizations/slug.js';
 
 import { EventModel, type Event } from './event.model.js';
@@ -58,6 +64,7 @@ export class EventsService {
     private readonly categories: CategoriesService,
     private readonly media: MediaService,
     private readonly audit: AuditService,
+    private readonly venues: VenuesService,
   ) {
     categories.registerReferenceCounter((categoryId) =>
       EventModel.countDocuments({ categoryIds: categoryId }),
@@ -272,6 +279,22 @@ export class EventsService {
     return { categoryId: categoryOid, subcategoryId: subOid };
   }
 
+  /**
+   * Normalizes an event location. Online events never reference a venue; a
+   * referenced venue must be an active venue of this organization and its
+   * address becomes the event's snapshot.
+   */
+  private async buildLocation(organizationId: string, input: EventLocationInputParsed | null) {
+    if (!input) return null;
+    const normalized = normalizeLocation(input);
+    if (normalized.type !== 'online' && input.venueId) {
+      return toStoredLocation(
+        await this.venues.resolveForEvent(organizationId, input.venueId, normalized),
+      );
+    }
+    return toStoredLocation({ ...normalized, venueId: null });
+  }
+
   /** Field-level schedule consistency, applied to drafts too (whatever is filled in). */
   private scheduleIssues(state: {
     startsAt: Date | null;
@@ -427,7 +450,7 @@ export class EventsService {
       salesEndAt: input.salesEndAt ?? null,
     };
     this.assertSchedule(schedule);
-    const location = input.location ? toStoredLocation(normalizeLocation(input.location)) : null;
+    const location = await this.buildLocation(org.organizationId, input.location ?? null);
 
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const slug = await this.reserveSlug(input.title);
