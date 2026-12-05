@@ -1,6 +1,7 @@
-import type { Category } from '@eventra/shared';
+import type { Category, TicketType } from '@eventra/shared';
+import request from 'supertest';
 
-import type { AuthHarness } from './auth-harness.js';
+import { bearer, type AuthHarness, type SignedIn } from './auth-harness.js';
 
 const CONTEXT = { ipAddress: '127.0.0.1', userAgent: null, requestId: 'test' } as never;
 
@@ -41,4 +42,20 @@ export function completeEventBody(categoryId: string, startInDays = 7): Record<s
       postalCode: '500034',
     },
   };
+}
+
+/** Adds a ticket type through the API (publishing requires one). */
+export async function addTicketType(
+  h: AuthHarness,
+  actor: SignedIn,
+  organizationId: string,
+  eventId: string,
+  body: Record<string, unknown> = {},
+): Promise<TicketType> {
+  const res = await request(h.app)
+    .post(`/api/v1/organizations/${organizationId}/events/${eventId}/tickets`)
+    .set(bearer(actor))
+    .send({ name: 'General admission', price: 49_900, capacity: 100, ...body })
+    .expect(201);
+  return (res.body as { data: TicketType }).data;
 }

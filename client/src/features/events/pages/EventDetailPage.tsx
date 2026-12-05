@@ -21,6 +21,7 @@ import { FormField } from '@/components/ui/form-field';
 import { Textarea } from '@/components/ui/textarea';
 import { can } from '@/features/organizations/api';
 import { useScopedOrganization } from '@/features/organizations/use-scoped-organization';
+import { TicketManager } from '@/features/tickets/TicketManager';
 import { getErrorMessage } from '@/lib/api/api-error';
 
 import { eventsApi, useApplyEvent, useEventReadiness, useOrganizerEvent } from '../api';
@@ -237,6 +238,11 @@ export function EventDetailPage() {
         </InlineAlert>
       )}
       <Actions event={event} />
+      {can(org, 'ticket.read') && (
+        <div className="mt-8">
+          <TicketManager event={event} canManage={can(org, 'ticket.manage')} />
+        </div>
+      )}
       <div className="mt-8">
         <EventPreview event={event} />
       </div>

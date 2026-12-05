@@ -33,6 +33,7 @@ import { usePublicCategories } from '@/features/catalog/api';
 import { LocationFields, type LocationErrors } from '@/features/locations/LocationFields';
 import { can } from '@/features/organizations/api';
 import { useScopedOrganization } from '@/features/organizations/use-scoped-organization';
+import { TicketManager } from '@/features/tickets/TicketManager';
 import { VenuePicker } from '@/features/venues/VenuePicker';
 import { getErrorMessage, normalizeApiError } from '@/lib/api/api-error';
 import { cn } from '@/lib/utils';
@@ -491,6 +492,13 @@ function EventWizard({ initial }: { initial: Parameters<typeof valuesFromEvent>[
             <InlineAlert variant="info">
               Save the draft first, then add a cover image and gallery.
             </InlineAlert>
+          ))}
+
+        {step === 'tickets' &&
+          (event ? (
+            <TicketManager event={event} canManage={can(org, 'ticket.manage')} />
+          ) : (
+            <InlineAlert variant="info">Save the draft first, then add ticket types.</InlineAlert>
           ))}
 
         {step === 'review' && (

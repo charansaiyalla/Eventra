@@ -23,7 +23,7 @@ import {
 } from './helpers/auth-harness.js';
 import { useTestDatabase } from './helpers/db.js';
 import { addMember, createOrganization } from './helpers/org-harness.js';
-import { completeEventBody, createCategory } from './helpers/event-harness.js';
+import { addTicketType, completeEventBody, createCategory } from './helpers/event-harness.js';
 
 useTestDatabase('events');
 
@@ -52,7 +52,9 @@ async function createDraft(
 }
 
 async function createComplete(actor: SignedIn = owner) {
-  return createDraft(actor, completeEventBody(categoryId));
+  const event = await createDraft(actor, completeEventBody(categoryId));
+  await addTicketType(h, owner, org.id, event.id);
+  return event;
 }
 
 describe('drafts', () => {

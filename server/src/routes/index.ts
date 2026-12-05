@@ -14,6 +14,7 @@ import {
 import { createInvitationsRouter, createTeamRouter } from '../modules/organizations/team.routes.js';
 import { createEventMediaRouter } from '../modules/events/event-media.routes.js';
 import { createEventsRouter } from '../modules/events/events.routes.js';
+import { createTicketsRouter } from '../modules/tickets/tickets.routes.js';
 import { createVenuesRouter } from '../modules/venues/venues.routes.js';
 import {
   createAdminCategoriesRouter,
@@ -80,6 +81,11 @@ export function createApiRouter({ config, lifecycle, services }: ApiRouterDeps):
   );
   // After the organizations router, so its public routes (e.g. /public/:slug)
   // match first; unmatched /organizations/:organizationId/* paths fall through here.
+  router.use(
+    '/organizations/:organizationId/events/:eventId/tickets',
+    services.authenticate,
+    createTicketsRouter({ tickets: services.tickets }),
+  );
   router.use(
     '/organizations/:organizationId/events/:eventId/media',
     services.authenticate,

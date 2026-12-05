@@ -17,6 +17,7 @@ import { CategoriesService } from './modules/catalog/categories.service.js';
 import { EventMediaService } from './modules/events/event-media.service.js';
 import { EventsService } from './modules/events/events.service.js';
 import { MediaCleanupService } from './modules/media/media-cleanup.service.js';
+import { TicketsService } from './modules/tickets/tickets.service.js';
 import { VenuesService } from './modules/venues/venues.service.js';
 import {
   GoogleAuthLibraryVerifier,
@@ -48,6 +49,7 @@ export interface Services {
   eventMedia: EventMediaService;
   venues: VenuesService;
   mediaCleanup: MediaCleanupService;
+  tickets: TicketsService;
   /** Periodic sweeps contributed by feature modules (see jobs/maintenance.ts). */
   maintenanceTasks: MaintenanceTask[];
   /** Extra BullMQ workers contributed by feature modules (created in the worker process). */
@@ -106,6 +108,15 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
   const events = new EventsService(categories, media, audit, venues);
   const mediaCleanup = new MediaCleanupService(media, logger.child({ component: 'media-cleanup' }));
   const eventMedia = new EventMediaService(events, media, mediaCleanup, audit);
+  const tickets = new TicketsService(events, audit);
+  const maintenanceTasks: MaintenanceTask[] = [
+    {
+      // Sales windows open and close with time: keep discovery's pricing summary fresh.
+      name: 'event-pricing-refresh',
+      intervalMs: 5 * 60_000,
+      run: (now) => tickets.refreshPublishedPricing(now),
+    },
+  ];
 
   return {
     logger,
@@ -119,7 +130,8 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
     eventMedia,
     venues,
     mediaCleanup,
-    maintenanceTasks: [],
+    tickets,
+    maintenanceTasks,
     workers: [],
     audit,
     email,

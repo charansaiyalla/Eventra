@@ -3,6 +3,7 @@ import { SessionModel } from '../../../modules/auth/session.model.js';
 import { CategoryModel } from '../../../modules/catalog/category.model.js';
 import { EventModel } from '../../../modules/events/event.model.js';
 import { MediaDeletionModel } from '../../../modules/media/media-deletion.model.js';
+import { TicketTypeModel } from '../../../modules/tickets/ticket-type.model.js';
 import { VenueModel } from '../../../modules/venues/venue.model.js';
 import { VerificationTokenModel } from '../../../modules/auth/verification-token.model.js';
 import { InvitationModel } from '../../../modules/organizations/invitation.model.js';
@@ -27,4 +28,5 @@ export const indexedModels: readonly IndexedModel[] = [
   EventModel,
   VenueModel,
   MediaDeletionModel,
+  TicketTypeModel,
 ];

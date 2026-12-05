@@ -32,6 +32,8 @@ infra config), `.github/` (CI workflows).
   [docs/events.md](docs/events.md)
 - Event images (Cloudinary setup), venues, maintenance jobs:
   [docs/media-venues.md](docs/media-venues.md)
+- Ticket types, inventory invariants, sales rules:
+  [docs/tickets.md](docs/tickets.md)
 
 ## Prerequisites
 

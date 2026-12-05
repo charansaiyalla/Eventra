@@ -18,7 +18,7 @@ import {
   type SignedIn,
 } from './helpers/auth-harness.js';
 import { useTestDatabase } from './helpers/db.js';
-import { completeEventBody, createCategory } from './helpers/event-harness.js';
+import { addTicketType, completeEventBody, createCategory } from './helpers/event-harness.js';
 import { FakeMediaService } from './helpers/fake-media.js';
 import { addMember, createOrganization } from './helpers/org-harness.js';
 
@@ -221,6 +221,7 @@ describe('event media', () => {
       .send({ kind: 'cover' })
       .expect(404);
 
+    await addTicketType(h, owner, org.id, event.id);
     await request(h.app)
       .post(`${events()}/${event.id}/publish`)
       .set(bearer(owner))
