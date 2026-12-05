@@ -1,0 +1,11 @@
+# Normalise line endings so Prettier (endOfLine: lf) passes on every OS.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary

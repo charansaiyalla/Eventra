@@ -1,0 +1,8 @@
+packages:
+  - client
+  - server
+  - shared
+
+# pnpm v10 blocks dependency install scripts by default; allow only what the toolchain needs.
+onlyBuiltDependencies:
+  - esbuild

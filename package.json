@@ -1,0 +1,36 @@
+{
+  "name": "eventra",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Eventra - Event discovery, management and ticketing platform",
+  "type": "module",
+  "scripts": {
+    "postinstall": "pnpm --filter @eventra/shared build",
+    "dev": "pnpm --filter @eventra/shared build && pnpm --parallel --recursive dev",
+    "dev:client": "pnpm --filter @eventra/client dev",
+    "dev:server": "pnpm --filter @eventra/server dev",
+    "build": "pnpm --recursive build",
+    "start": "pnpm --filter @eventra/server start",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm --filter @eventra/shared build && pnpm --recursive typecheck",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.74.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "packageManager": "pnpm@10.28.0"
+}

@@ -1,0 +1,17 @@
+/**
+ * An expected, client-safe error. Anything thrown that is *not* an AppError is
+ * treated as an unexpected failure and its message is hidden in production.
+ */
+export class AppError extends Error {
+  readonly statusCode: number;
+  readonly code: string;
+  readonly details?: unknown;
+
+  constructor(statusCode: number, code: string, message: string, details?: unknown) {
+    super(message);
+    this.name = 'AppError';
+    this.statusCode = statusCode;
+    this.code = code;
+    this.details = details;
+  }
+}
