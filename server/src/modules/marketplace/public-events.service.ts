@@ -56,6 +56,10 @@ interface OrgRef {
 export class PublicEventsService {
   constructor(private readonly media: MediaService) {}
 
+  get cloudName(): string | undefined {
+    return this.media.cloudName;
+  }
+
   /**
    * The base filter for anything public: published + public + not ended, and
    * never events of suspended organizations.

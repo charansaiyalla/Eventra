@@ -59,3 +59,55 @@ local database (it connects to `MONGODB_URI`).
   sign-in or the account menu depending on the session; mobile menu below `lg`.
 - `EventCard` / `EventArtwork`: cover image, or a deterministic brand-palette
   tile when the event has no image.
+
+## Search, event pages and organizer profiles (Module 14)
+
+### `GET /api/v1/events` — public search
+
+Query (all optional, validated by `discoveryQuerySchema`): `q`, `category`
+(slug, includes subcategories), `city`, `countryCode`, `from` / `to`
+(`YYYY-MM-DD` or ISO; events overlapping the range), `type`
+(`offline|online|hybrid`), `minPrice` / `maxPrice` (paise, on the cheapest
+ticket), `free` (`true` = free, `false` = paid), `available`, `featured`,
+`organizer` (slug), `sort` (`relevance` (default with `q`) | `upcoming`
+(default) | `recent` | `price_asc` | `price_desc`), `page` (≤ 100), `limit`
+(≤ 50, default 12). Response: `PublicEventSummary[]` with
+`meta.pagination` (counts capped at 5 000).
+
+Strategy: keywords use the MongoDB **text index** (title ×10, tags ×5,
+summary ×3, description ×1) — no unanchored regex scans; filters hit the
+`(status, visibility, …)` compound indexes; every sort ends with `_id` for
+stable pages. Search only returns published, public, not-ended events of
+active organizers. (Atlas Search can replace `$text` later without changing
+the API.)
+
+### `GET /api/v1/events/:slug` — event page
+
+Published events, public **or unlisted** (unlisted = not in search, reachable
+by link), and cancelled events (so ticket holders see the reason). Drafts and
+archived events are 404. Includes description, gallery, full location,
+policies, organizer (public fields only), and only active, visible ticket
+types with their `saleState` and remaining quantity. `Cache-Control: no-store`
+because availability changes quickly.
+
+### `GET /api/v1/organizers/:slug` — organizer profile
+
+Active organizations with a public profile only: name, logo, cover,
+description, website, social links, city, verified flag, and upcoming public
+events. No contact details, members or internal data.
+
+### Frontend
+
+- `/events` — search bar, filter panel (sidebar on desktop, dialog on mobile):
+  category, city (suggestions from live cities), date presets (today, this
+  weekend, next 7 days) and custom range, format, free/paid and ₹ range,
+  available only, featured only; sort; active-filter chips; clear all;
+  pagination; loading / error / no-results states. **All filters live in the
+  URL** (`search-params.ts`), so results are shareable and survive refresh;
+  any filter change resets to page 1.
+- `/events/:slug` — cover, title, category, date/time with time zone, venue
+  and map link (coordinates when known, else the address; no geocoding),
+  description, tags, gallery with viewer, policies, organizer card, ticket
+  list with sale state and "only N left", share (Web Share API or copy link).
+  The booking flow attaches to the ticket panel in Modules 15–16.
+- `/organizers/:slug` — public profile with upcoming events.

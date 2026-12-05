@@ -1,6 +1,9 @@
 import type { EventStatus, EventVisibility } from '../constants/events.js';
 
+import type { PaginationMeta } from './api.js';
 import type { EventLocation, EventLocationInput } from './catalog.js';
+import type { PublicOrganization } from './organization.js';
+import type { PublicTicketType } from './ticket.js';
 
 export interface EventImage {
   id: string;
@@ -151,4 +154,32 @@ export interface MarketplaceHome {
   upcoming: PublicEventSummary[];
   cities: MarketplaceCity[];
   organizers: OrganizerHighlight[];
+}
+
+/** Everything the public event page shows. Published (or cancelled, for ticket holders) events only. */
+export interface PublicEventDetail extends Omit<PublicEventSummary, 'organizer'> {
+  description: string | null;
+  tags: string[];
+  subcategory: { name: string; slug: string } | null;
+  coverImage: EventImage | null;
+  gallery: EventImage[];
+  location: EventLocation;
+  policies: EventPolicies;
+  status: 'published' | 'cancelled';
+  cancellationReason: string | null;
+  /** True once the event has ended (page stays reachable, nothing is on sale). */
+  ended: boolean;
+  tickets: PublicTicketType[];
+  organizer: PublicOrganizerRef & { description: string | null };
+}
+
+export interface PaginatedResult<T> {
+  items: T[];
+  pagination: PaginationMeta;
+}
+
+export interface OrganizerProfile {
+  organization: PublicOrganization;
+  upcomingEvents: PublicEventSummary[];
+  upcomingCount: number;
 }

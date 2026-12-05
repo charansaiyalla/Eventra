@@ -18,6 +18,10 @@ import {
   createAdminEventsRouter,
   createMarketplaceRouter,
 } from '../modules/marketplace/marketplace.routes.js';
+import {
+  createOrganizersRouter,
+  createPublicEventsRouter,
+} from '../modules/marketplace/public-events.routes.js';
 import { createTicketsRouter } from '../modules/tickets/tickets.routes.js';
 import { createVenuesRouter } from '../modules/venues/venues.routes.js';
 import {
@@ -107,6 +111,8 @@ export function createApiRouter({ config, lifecycle, services }: ApiRouterDeps):
   );
   router.use('/organizations/:organizationId', services.authenticate, createTeamRouter(teamDeps));
   router.use('/categories', createCategoriesRouter({ categories: services.categories }));
+  router.use('/events', createPublicEventsRouter({ search: services.eventSearch }));
+  router.use('/organizers', createOrganizersRouter({ search: services.eventSearch }));
   router.use(
     '/marketplace',
     createMarketplaceRouter({ marketplace: services.marketplace, categories: services.categories }),

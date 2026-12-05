@@ -140,20 +140,6 @@ describe('homepage', () => {
 });
 
 describe('explore and browse', () => {
-  it('filters upcoming events by city and category from the URL', async () => {
-    const upcoming = vi.spyOn(marketplaceApi, 'upcoming').mockResolvedValue([card()]);
-    renderRoutes(routes, '/events?city=Hyderabad&category=music');
-    expect(await screen.findByText('Midnight Jazz')).toBeInTheDocument();
-    expect(upcoming).toHaveBeenCalledWith(
-      { city: 'Hyderabad', category: 'music', limit: 48 },
-      expect.anything(),
-    );
-    expect(screen.getByRole('link', { name: 'Remove city Hyderabad' })).toHaveAttribute(
-      'href',
-      '/events?category=music',
-    );
-  });
-
   it('lists categories and cities', async () => {
     vi.spyOn(marketplaceApi, 'cities').mockResolvedValue([
       { city: 'Pune', cityKey: 'pune', countryCode: 'IN', eventCount: 1 },

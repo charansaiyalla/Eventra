@@ -25,7 +25,22 @@ const publicRoutes: RouteObject[] = [
     path: 'events',
     handle: handle({ title: 'Explore events' }),
     lazy: async () => ({
-      Component: (await import('@/features/marketplace/pages/ExplorePage')).ExplorePage,
+      Component: (await import('@/features/marketplace/pages/SearchPage')).SearchPage,
+    }),
+  },
+  {
+    path: 'events/:slug',
+    handle: handle({ title: 'Event' }),
+    lazy: async () => ({
+      Component: (await import('@/features/marketplace/pages/PublicEventPage')).PublicEventPage,
+    }),
+  },
+  {
+    path: 'organizers/:slug',
+    handle: handle({ title: 'Organizer' }),
+    lazy: async () => ({
+      Component: (await import('@/features/marketplace/pages/OrganizerProfilePage'))
+        .OrganizerProfilePage,
     }),
   },
   {
