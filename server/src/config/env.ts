@@ -104,6 +104,10 @@ const envSchema = z
     /** Tax added at checkout, in basis points (1800 = 18%). 0 = prices are tax-inclusive. */
     BOOKING_TAX_BPS: withDefault(z.coerce.number().int().min(0).max(5000), 0),
 
+    // --- Digital tickets ------------------------------------------------------
+    /** HMAC key that derives QR ticket credentials. Required in production; never rotate casually (tickets stop scanning). */
+    TICKET_QR_SECRET: secret(32),
+
     // --- Future integrations: optional until their module wires them up -----
     RAZORPAY_KEY_ID: optional(z.string().min(1)),
     RAZORPAY_KEY_SECRET: secret(8),
@@ -129,6 +133,7 @@ const envSchema = z
       'JWT_REFRESH_SECRET',
       'RESEND_API_KEY',
       'EMAIL_FROM',
+      'TICKET_QR_SECRET',
     ] as const;
     for (const key of required) {
       if (!env[key])

@@ -78,9 +78,14 @@ export function CustomerDashboardPage() {
               <h2 id="bookings-heading" className="text-h3">
                 Upcoming bookings
               </h2>
-              <Link to="/account/bookings" className="text-sm text-accent hover:underline">
-                All bookings
-              </Link>
+              <span className="flex gap-4">
+                <Link to="/account/tickets" className="text-sm text-accent hover:underline">
+                  My tickets
+                </Link>
+                <Link to="/account/bookings" className="text-sm text-accent hover:underline">
+                  All bookings
+                </Link>
+              </span>
             </div>
             {data.upcomingBookings.length === 0 ? (
               <EmptyState

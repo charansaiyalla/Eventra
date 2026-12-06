@@ -82,6 +82,7 @@ describe('infrastructure variables', () => {
       'JWT_REFRESH_SECRET: is required in production',
       'RESEND_API_KEY: is required in production',
       'EMAIL_FROM: is required in production',
+      'TICKET_QR_SECRET: is required in production',
     ]);
   });
 
@@ -123,6 +124,7 @@ describe('infrastructure variables', () => {
       JWT_REFRESH_SECRET: 'b'.repeat(40),
       RESEND_API_KEY: 're_placeholder_1',
       EMAIL_FROM: 'Eventra <no-reply@example.com>',
+      TICKET_QR_SECRET: 'q'.repeat(40),
       REDIS_REQUIRED: 'false',
       MONGODB_STARTUP_RETRIES: '3',
     });
@@ -143,6 +145,7 @@ describe('buildAppConfig', () => {
         JWT_REFRESH_SECRET: 'b'.repeat(40),
         RESEND_API_KEY: 're_placeholder_1',
         EMAIL_FROM: 'Eventra <no-reply@example.com>',
+        TICKET_QR_SECRET: 'q'.repeat(40),
       }),
     );
 

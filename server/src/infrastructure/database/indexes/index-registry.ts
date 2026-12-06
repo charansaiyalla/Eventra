@@ -7,6 +7,7 @@ import {
   CouponModel,
   CouponRedemptionModel,
 } from '../../../modules/coupons/coupon.model.js';
+import { IssuedTicketModel } from '../../../modules/digital-tickets/issued-ticket.model.js';
 import { OutboxMessageModel } from '../../../modules/outbox/outbox.service.js';
 import { PaymentModel, WebhookEventModel } from '../../../modules/payments/payment.model.js';
 import { RefundModel } from '../../../modules/refunds/refund.model.js';
@@ -54,4 +55,5 @@ export const indexedModels: readonly IndexedModel[] = [
   WebhookEventModel,
   OutboxMessageModel,
   RefundModel,
+  IssuedTicketModel,
 ];

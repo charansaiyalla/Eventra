@@ -18,6 +18,7 @@ import { AppError } from '../../utils/app-error.js';
 import { isDuplicateKey, paginationMeta, toObjectId } from '../../utils/mongo.js';
 import type { RequestContext } from '../../utils/request-context.js';
 import type { AuditService } from '../audit/audit.service.js';
+import type { BookingsService } from '../bookings/bookings.service.js';
 import { BookingModel } from '../bookings/booking.model.js';
 import { bpsOfFloor } from '../bookings/pricing.js';
 import type { CouponsService } from '../coupons/coupons.service.js';
@@ -63,6 +64,7 @@ export class RefundsService {
     private readonly audit: AuditService,
     private readonly logger: Logger,
     events: EventsService,
+    private readonly bookings: BookingsService,
   ) {
     payments.registerRefundWebhookHandler((event, entity) =>
       this.handleRefundWebhook(event, entity),
@@ -857,10 +859,14 @@ export class RefundsService {
     for (const booking of confirmed) {
       try {
         if (booking.totalAmount === 0) {
-          await BookingModel.updateOne(
-            { _id: booking._id, status: 'confirmed' },
-            { $set: { status: 'cancelled', cancelledAt: new Date() } },
-          );
+          await runInTransaction(async (session) => {
+            await BookingModel.updateOne(
+              { _id: booking._id, status: 'confirmed' },
+              { $set: { status: 'cancelled', cancelledAt: new Date() } },
+              { session },
+            );
+            await this.bookings.notifyChangedInSession(session, booking._id);
+          });
         } else {
           const open = (await RefundModel.findOne({
             bookingId: booking._id,
@@ -988,6 +994,7 @@ export class RefundsService {
         { session },
       );
     }
+    await this.bookings.notifyChangedInSession(session, bookingId);
   }
 
   /** Derives booking/payment status from refunds: open → refund_pending, else by refunded amount. */
@@ -1021,5 +1028,6 @@ export class RefundsService {
         { session },
       );
     }
+    await this.bookings.notifyChangedInSession(session, bookingId);
   }
 }

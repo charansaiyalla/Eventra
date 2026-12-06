@@ -6,6 +6,7 @@ import {
   MapPinned,
   ReceiptText,
   Plus,
+  QrCode,
   Settings,
   Shapes,
   ShieldCheck,
@@ -31,6 +32,7 @@ const customerNav: NavSection[] = [
   {
     items: [
       { label: 'Overview', to: '/account', icon: LayoutDashboard, end: true },
+      { label: 'My tickets', to: '/account/tickets', icon: QrCode },
       { label: 'Bookings', to: '/account/bookings', icon: Ticket },
       { label: 'Wishlist', to: '/account/wishlist', icon: Heart },
       { label: 'Profile', to: '/account/profile', icon: User },

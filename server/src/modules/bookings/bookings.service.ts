@@ -64,6 +64,13 @@ export interface CreateBookingInput {
   acceptTerms: true;
 }
 
+/** Runs inside the transaction that changed the booking (must be idempotent, no external calls). */
+export type BookingTxListener = (
+  session: ClientSession,
+  bookingId: Types.ObjectId,
+  now: Date,
+) => Promise<void>;
+
 export type ConfirmOutcome =
   'confirmed' | 'already_confirmed' | 'inventory_unavailable' | 'not_confirmable';
 
@@ -76,6 +83,8 @@ export type ConfirmOutcome =
  */
 export class BookingsService {
   private outbox: OutboxService | null = null;
+  private readonly confirmationListeners: BookingTxListener[] = [];
+  private readonly changeListeners: BookingTxListener[] = [];
 
   constructor(
     private readonly config: CommerceConfig,
@@ -89,6 +98,32 @@ export class BookingsService {
       upcoming: (userId, limit) => this.upcomingForDashboard(userId, limit),
       recentActivity: (userId, limit) => this.recentActivity(userId, limit),
     });
+  }
+
+  /** Called in the confirming transaction (paid and free paths), e.g. to issue tickets. */
+  registerConfirmationListener(listener: BookingTxListener): void {
+    this.confirmationListeners.push(listener);
+  }
+
+  /** Called in transactions that cancel or refund a booking, e.g. to void tickets. */
+  registerChangeListener(listener: BookingTxListener): void {
+    this.changeListeners.push(listener);
+  }
+
+  async notifyChangedInSession(
+    session: ClientSession,
+    bookingId: Types.ObjectId,
+    now = new Date(),
+  ): Promise<void> {
+    for (const listener of this.changeListeners) await listener(session, bookingId, now);
+  }
+
+  private async notifyConfirmedInSession(
+    session: ClientSession,
+    bookingId: Types.ObjectId,
+    now: Date,
+  ): Promise<void> {
+    for (const listener of this.confirmationListeners) await listener(session, bookingId, now);
   }
 
   /** After-commit side effects (confirmation emails) go through the outbox. */
@@ -333,6 +368,7 @@ export class BookingsService {
             });
           }
           await this.coupons.redeemInSession(session, bookingId);
+          await this.notifyConfirmedInSession(session, bookingId, now);
           await this.outbox?.enqueue(
             session,
             'email.booking_confirmed',
@@ -544,6 +580,7 @@ export class BookingsService {
     if (flipped.modifiedCount !== 1)
       throw AppError.conflict('Booking changed during confirmation', 'BOOKING_CHANGED');
     await this.coupons.redeemInSession(session, booking._id);
+    await this.notifyConfirmedInSession(session, booking._id, now);
     return 'confirmed';
   }
 

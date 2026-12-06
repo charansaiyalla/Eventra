@@ -108,3 +108,33 @@ export function refundUpdateTemplate(input: {
     ]),
   };
 }
+
+export function ticketsIssuedTemplate(input: {
+  eventTitle: string;
+  when: string;
+  where: string;
+  reference: string;
+  tickets: { ticketId: string; name: string }[];
+  url: string;
+  pdfUrl: string;
+}): RenderedEmail {
+  const lines = input.tickets.map((t) => `${t.ticketId} · ${t.name}`);
+  const count = input.tickets.length;
+  return {
+    subject: `Your ${count === 1 ? 'ticket' : `${count} tickets`} for ${input.eventTitle}`,
+    html: renderLayout({
+      preheader: `Booking ${input.reference}: your tickets are ready.`,
+      heading: 'Your tickets are ready',
+      bodyHtml: `Here ${count === 1 ? 'is your ticket' : `are your ${count} tickets`} for <strong>${escapeHtml(input.eventTitle)}</strong>.<br><br>${escapeHtml(input.when)}<br>${escapeHtml(input.where)}<br><br>${lines.map(escapeHtml).join('<br>')}<br><br>Open your tickets in ${escapeHtml(APP_NAME)} to show the QR code at the entrance, or <a href="${escapeHtml(input.pdfUrl)}">download them as a PDF</a> (sign-in required). Each code admits one person once; don't share it.`,
+      action: { label: 'View my tickets', url: input.url },
+    }),
+    text: renderText([
+      `Your tickets for ${input.eventTitle} (booking ${input.reference}).`,
+      `${input.when}\n${input.where}`,
+      lines.join('\n'),
+      `View my tickets: ${input.url}`,
+      `Download PDF (sign-in required): ${input.pdfUrl}`,
+      "Each code admits one person once; don't share it.",
+    ]),
+  };
+}

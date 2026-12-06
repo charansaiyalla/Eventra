@@ -20,6 +20,7 @@ import { EventsService } from './modules/events/events.service.js';
 import { MediaCleanupService } from './modules/media/media-cleanup.service.js';
 import { BookingsService } from './modules/bookings/bookings.service.js';
 import { CouponsService } from './modules/coupons/coupons.service.js';
+import { IssuedTicketsService } from './modules/digital-tickets/issued-tickets.service.js';
 import { DashboardService } from './modules/customers/dashboard.service.js';
 import { WishlistService } from './modules/customers/wishlist.service.js';
 import { EventSearchService } from './modules/marketplace/event-search.service.js';
@@ -79,6 +80,7 @@ export interface Services {
   outbox: OutboxService;
   payments: PaymentsService;
   refunds: RefundsService;
+  issuedTickets: IssuedTicketsService;
   /** Periodic sweeps contributed by feature modules (see jobs/maintenance.ts). */
   maintenanceTasks: MaintenanceTask[];
   /** Extra BullMQ workers contributed by feature modules (created in the worker process). */
@@ -199,7 +201,19 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
     audit,
     logger.child({ component: 'refunds' }),
     events,
+    bookings,
   );
+  const issuedTickets = new IssuedTicketsService(
+    config.tickets,
+    outbox,
+    audit,
+    logger.child({ component: 'issued-tickets' }),
+    bookings,
+    events,
+  );
+  if (config.tickets.derivedSecret && !config.isProduction) {
+    logger.warn('TICKET_QR_SECRET is not set: QR credentials use a development-only derived key');
+  }
   maintenanceTasks.push(
     {
       name: 'refund-reconcile',
@@ -223,6 +237,12 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
       name: 'payment-reconcile',
       intervalMs: 2 * 60_000,
       run: (now) => payments.reconcile(now),
+    },
+    {
+      // Backfills tickets for confirmed bookings and voids tickets of cancelled events.
+      name: 'ticket-issuance-sweep',
+      intervalMs: 5 * 60_000,
+      run: (now) => issuedTickets.sweep(now),
     },
     {
       name: 'booking-expiry',
@@ -266,6 +286,7 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
     outbox,
     payments,
     refunds,
+    issuedTickets,
     maintenanceTasks,
     workers: [
       (redis, workerLogger) =>

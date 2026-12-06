@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 
 import { API_PREFIX } from '@eventra/shared';
 
@@ -37,6 +37,14 @@ export interface AppConfig {
   commerce: CommerceConfig;
   /** Razorpay: payments are enabled only when key id and secret are configured. */
   payments: { razorpay?: { keyId: string; keySecret: string; webhookSecret?: string } };
+  tickets: TicketsConfig;
+}
+
+export interface TicketsConfig {
+  /** HMAC key deriving each ticket's QR credential from its stored nonce. */
+  credentialSecret: string;
+  /** True when the key was derived/generated because TICKET_QR_SECRET is unset (non-production). */
+  derivedSecret: boolean;
 }
 
 export interface CommerceConfig {
@@ -123,6 +131,7 @@ export function buildAppConfig(source: Env): AppConfig {
             }
           : undefined,
     },
+    tickets: buildTicketsConfig(source),
     commerce: {
       reservationTtlMs: source.RESERVATION_TTL_MINUTES * 60_000,
       taxBps: source.BOOKING_TAX_BPS,
@@ -137,6 +146,19 @@ export function buildAppConfig(source: Env): AppConfig {
             }
           : undefined,
     },
+  };
+}
+
+function buildTicketsConfig(source: Env): TicketsConfig {
+  if (source.TICKET_QR_SECRET)
+    return { credentialSecret: source.TICKET_QR_SECRET, derivedSecret: false };
+  // Development: derive a stable key from the refresh secret so QR codes keep
+  // scanning across restarts; with no secrets at all, tickets issued before a
+  // restart stop scanning (production requires TICKET_QR_SECRET).
+  const base = source.JWT_REFRESH_SECRET ?? randomBytes(48).toString('base64url');
+  return {
+    credentialSecret: createHmac('sha256', base).update('eventra-ticket-qr-v1').digest('base64url'),
+    derivedSecret: true,
   };
 }
 

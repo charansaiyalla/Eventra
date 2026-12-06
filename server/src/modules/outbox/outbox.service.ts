@@ -63,13 +63,20 @@ export class OutboxService {
     payload: Record<string, unknown>,
     dedupeKey?: string,
   ): Promise<void> {
+    // Inside a transaction a duplicate-key error aborts the whole transaction,
+    // so check first; a concurrent duplicate surfaces as a write conflict and
+    // the transaction is retried (and then sees the committed message).
+    if (session && dedupeKey) {
+      const exists = await OutboxMessageModel.exists({ dedupeKey }).session(session);
+      if (exists) return;
+    }
     try {
       await OutboxMessageModel.create(
         [{ type, payload, ...(dedupeKey && { dedupeKey }) }],
         session ? { session } : {},
       );
     } catch (err) {
-      if (dedupeKey && isDuplicateKey(err, 'dedupe_unique')) return;
+      if (!session && dedupeKey && isDuplicateKey(err, 'dedupe_unique')) return;
       throw err;
     }
   }

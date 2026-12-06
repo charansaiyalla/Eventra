@@ -1,3 +1,7 @@
+import {
+  createMyTicketsRouter,
+  createOrganizerTicketsRouter,
+} from '../modules/digital-tickets/digital-tickets.routes.js';
 import { Router } from 'express';
 
 import type { AppConfig } from '../config/app.config.js';
@@ -157,6 +161,19 @@ export function createApiRouter({ config, lifecycle, services }: ApiRouterDeps):
     '/organizations/:organizationId',
     services.authenticate,
     createOrganizerRefundsRouter({ refunds: services.refunds }),
+  );
+  // Before the bookings router: it owns /bookings/:id/tickets*.
+  router.use(
+    createMyTicketsRouter({
+      tickets: services.issuedTickets,
+      authenticate: services.authenticate,
+      rateLimitsEnabled: config.auth.rateLimitsEnabled,
+    }),
+  );
+  router.use(
+    '/organizations/:organizationId',
+    services.authenticate,
+    createOrganizerTicketsRouter({ tickets: services.issuedTickets }),
   );
   router.use('/checkout', bookingRouters.checkout);
   router.use('/bookings', bookingRouters.bookings);

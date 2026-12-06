@@ -170,6 +170,20 @@ const customerRoutes: RouteObject[] = [
     }),
   },
   {
+    path: 'tickets',
+    handle: handle({ title: 'My tickets', breadcrumb: 'Tickets' }),
+    lazy: async () => ({
+      Component: (await import('@/features/my-tickets/pages/MyTicketsPage')).MyTicketsPage,
+    }),
+  },
+  {
+    path: 'tickets/:ticketRef',
+    handle: handle({ title: 'Ticket', breadcrumb: 'Ticket' }),
+    lazy: async () => ({
+      Component: (await import('@/features/my-tickets/pages/TicketDetailPage')).TicketDetailPage,
+    }),
+  },
+  {
     path: 'wishlist',
     handle: handle({ title: 'Wishlist', breadcrumb: 'Wishlist' }),
     lazy: async () => ({

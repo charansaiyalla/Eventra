@@ -12,6 +12,7 @@ export const TEST_CLIENT_URL = 'http://localhost:5173';
 export const TEST_SECRETS = {
   JWT_ACCESS_SECRET: 'test-access-secret-0123456789abcdefghijklmnop',
   JWT_REFRESH_SECRET: 'test-refresh-secret-0123456789abcdefghijklmn',
+  TICKET_QR_SECRET: 'test-ticket-qr-secret-0123456789abcdefghijkl',
 };
 
 export type ConfigOverrides = Partial<Omit<AppConfig, 'rateLimit' | 'auth'>> & {

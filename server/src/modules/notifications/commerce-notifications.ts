@@ -4,9 +4,11 @@ import {
   eventCancelledTemplate,
   paymentFailedTemplate,
   refundUpdateTemplate,
+  ticketsIssuedTemplate,
 } from '../../infrastructure/email/templates/commerce-emails.js';
 import { RefundModel } from '../refunds/refund.model.js';
 import { BookingModel } from '../bookings/booking.model.js';
+import { IssuedTicketModel } from '../digital-tickets/issued-ticket.model.js';
 import { EventModel } from '../events/event.model.js';
 import type { OutboxService } from '../outbox/outbox.service.js';
 import { UserModel } from '../users/user.model.js';
@@ -74,6 +76,31 @@ export function registerCommerceNotifications(
         currency: facts.booking.currency,
         lines: facts.booking.items.map((i) => ({ name: i.ticketName, quantity: i.quantity })),
         url: facts.url,
+      }),
+    });
+  });
+
+  outbox.register('email.tickets_issued', async (payload) => {
+    const bookingId = String(payload.bookingId);
+    const facts = await bookingEmailFacts(bookingId, clientUrl);
+    if (!facts) return;
+    const tickets = await IssuedTicketModel.find({ bookingId: facts.booking._id, status: 'valid' })
+      .select('ticketId snapshot.ticketName')
+      .sort({ sequence: 1 })
+      .lean();
+    if (tickets.length === 0) return; // voided before delivery: nothing to send
+    await email.send({
+      to: facts.to,
+      category: 'tickets_issued',
+      idempotencyKey: `tickets-issued-${bookingId}`,
+      email: ticketsIssuedTemplate({
+        eventTitle: facts.eventTitle,
+        when: facts.when,
+        where: facts.where,
+        reference: facts.booking.reference,
+        tickets: tickets.map((t) => ({ ticketId: t.ticketId, name: t.snapshot.ticketName })),
+        url: new URL('/account/tickets', clientUrl).toString(),
+        pdfUrl: new URL(`/account/bookings/${bookingId}?download=tickets`, clientUrl).toString(),
       }),
     });
   });

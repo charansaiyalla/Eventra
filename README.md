@@ -46,6 +46,8 @@ infra config), `.github/` (CI workflows).
   [docs/payments.md](docs/payments.md)
 - Refunds, cancellation policy, event cancellation workflow:
   [docs/refunds.md](docs/refunds.md)
+- Digital tickets, QR credentials, PDF and ticket email:
+  [docs/digital-tickets.md](docs/digital-tickets.md)
 
 ## Prerequisites
 

@@ -70,6 +70,8 @@ const bookingSchema = new Schema(
     /** Needs a human (e.g. paid after the tickets were sold to someone else). */
     needsReview: { type: Boolean, default: false },
     reviewReason: { type: String, default: null, maxlength: 200 },
+    /** Set once every digital ticket for this booking exists (see digital-tickets). */
+    ticketsIssuedAt: { type: Date, default: null },
   },
   { ...baseSchemaOptions, collection: 'bookings' },
 );
@@ -80,6 +82,10 @@ bookingSchema.index({ userId: 1, createdAt: -1 }, { name: 'user_recent' });
 bookingSchema.index({ eventId: 1, status: 1 }, { name: 'event_status' });
 bookingSchema.index({ organizationId: 1, createdAt: -1 }, { name: 'org_recent' });
 bookingSchema.index({ status: 1, expiresAt: 1 }, { name: 'status_expiry' });
+bookingSchema.index(
+  { status: 1, ticketsIssuedAt: 1 },
+  { name: 'tickets_pending', partialFilterExpression: { status: 'confirmed' } },
+);
 bookingSchema.index(
   { userId: 1, idempotencyKey: 1 },
   {
