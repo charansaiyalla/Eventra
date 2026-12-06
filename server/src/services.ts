@@ -25,6 +25,10 @@ import { AdminService } from './modules/admin/admin.service.js';
 import { EventModerationService } from './modules/admin/event-moderation.js';
 import { PlansService } from './modules/admin/plans.js';
 import { PlatformSettingsService } from './modules/admin/platform-settings.js';
+import { AnthropicProvider, type AiProvider } from './modules/ai/ai-provider.js';
+import { AiFeaturesService } from './modules/ai/ai-features.service.js';
+import { AiService } from './modules/ai/ai.service.js';
+import { RecommendationsService } from './modules/ai/recommendations.service.js';
 import { AnalyticsService } from './modules/analytics/analytics.service.js';
 import { MarketingService } from './modules/marketing/marketing.service.js';
 import { NotificationsService } from './modules/notifications/notifications.service.js';
@@ -106,6 +110,9 @@ export interface Services {
   plans: PlansService;
   eventModeration: EventModerationService;
   admin: AdminService;
+  ai: AiService;
+  aiFeatures: AiFeaturesService;
+  recommendations: RecommendationsService;
   /** Periodic sweeps contributed by feature modules (see jobs/maintenance.ts). */
   maintenanceTasks: MaintenanceTask[];
   /** Extra BullMQ workers contributed by feature modules (created in the worker process). */
@@ -127,6 +134,8 @@ export interface ServiceOverrides {
   expiryScheduler?: ExpiryScheduler;
   /** Replaces the Razorpay client (tests). `null` disables payments. */
   paymentGateway?: PaymentGateway | null;
+  /** Replaces the AI provider (tests). `null` disables AI. */
+  aiProvider?: AiProvider | null;
 }
 
 export function createServices(config: AppConfig, overrides: ServiceOverrides = {}): Services {
@@ -277,6 +286,22 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
   reviews.setWriteGuard(() => platformSettings.assertFeature('reviews', 'Reviews'));
   reviews.setModerationMode(async () => (await platformSettings.get()).reviewModeration);
   analytics.setEnabled(() => platformSettings.feature('analyticsTracking'));
+  // --- AI (Module 25): provider isolated behind AiProvider; null = not configured ---
+  const aiProvider =
+    overrides.aiProvider !== undefined
+      ? overrides.aiProvider
+      : config.ai.provider
+        ? new AnthropicProvider(
+            config.ai.provider.apiKey,
+            config.ai.provider.model,
+            config.ai.timeoutMs,
+            config.ai.provider.baseUrl,
+          )
+        : null;
+  const ai = new AiService(config.ai, aiProvider, logger.child({ component: 'ai' }));
+  const aiFeatures = new AiFeaturesService(ai, analytics, finance, marketing, config.supportEmail);
+  const recommendations = new RecommendationsService(publicEvents);
+
   maintenanceTasks.push({
     // Ends trials and flags lapsed periods (no automatic charging exists).
     name: 'subscription-sweep',
@@ -371,6 +396,9 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
     plans,
     eventModeration,
     admin,
+    ai,
+    aiFeatures,
+    recommendations,
     maintenanceTasks,
     workers: [
       (redis, workerLogger) =>

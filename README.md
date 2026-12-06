@@ -56,6 +56,8 @@ infra config), `.github/` (CI workflows).
   [docs/engagement.md](docs/engagement.md)
 - Super Admin: users, organizations, moderation, oversight, plans, settings, audit:
   [docs/super-admin.md](docs/super-admin.md)
+- AI features (Claude), usage limits and safety:
+  [docs/ai.md](docs/ai.md)
 
 ## Prerequisites
 

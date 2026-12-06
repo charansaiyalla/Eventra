@@ -40,6 +40,18 @@ export interface AppConfig {
   tickets: TicketsConfig;
   /** Organizer finance reporting. Fees are reported only when configured. */
   finance: { platformFeeBps: number | null };
+  ai: AiConfig;
+  supportEmail: string | null;
+}
+
+export interface AiConfig {
+  /** null when AI is not configured (features answer AI_NOT_CONFIGURED; fallbacks still work). */
+  provider: { name: 'anthropic'; apiKey: string; model: string; baseUrl?: string } | null;
+  timeoutMs: number;
+  userDailyLimit: number;
+  orgDailyLimit: number;
+  inputUsdPerMTok: number;
+  outputUsdPerMTok: number;
 }
 
 export interface TicketsConfig {
@@ -135,6 +147,23 @@ export function buildAppConfig(source: Env): AppConfig {
     },
     tickets: buildTicketsConfig(source),
     finance: { platformFeeBps: source.PLATFORM_FEE_BPS ?? null },
+    ai: {
+      provider:
+        source.AI_PROVIDER === 'anthropic' && source.AI_API_KEY
+          ? {
+              name: 'anthropic',
+              apiKey: source.AI_API_KEY,
+              model: source.AI_MODEL,
+              ...(source.AI_BASE_URL && { baseUrl: source.AI_BASE_URL }),
+            }
+          : null,
+      timeoutMs: source.AI_TIMEOUT_MS,
+      userDailyLimit: source.AI_USER_DAILY_LIMIT,
+      orgDailyLimit: source.AI_ORG_DAILY_LIMIT,
+      inputUsdPerMTok: source.AI_INPUT_USD_PER_MTOK,
+      outputUsdPerMTok: source.AI_OUTPUT_USD_PER_MTOK,
+    },
+    supportEmail: source.SUPPORT_EMAIL ?? null,
     commerce: {
       reservationTtlMs: source.RESERVATION_TTL_MINUTES * 60_000,
       taxBps: source.BOOKING_TAX_BPS,

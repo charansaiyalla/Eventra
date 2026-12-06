@@ -29,6 +29,11 @@ const publicRoutes: RouteObject[] = [
     }),
   },
   {
+    path: 'help',
+    handle: handle({ title: 'Help' }),
+    lazy: async () => ({ Component: (await import('@/features/ai/pages/HelpPage')).HelpPage }),
+  },
+  {
     path: 'unsubscribe',
     handle: handle({ title: 'Unsubscribe' }),
     lazy: async () => ({
@@ -630,6 +635,13 @@ const adminRoutes: RouteObject[] = [
     handle: handle({ title: 'Platform settings', breadcrumb: 'Settings' }),
     lazy: async () => ({
       Component: (await import('@/features/admin/pages/AdminSettingsPage')).AdminSettingsPage,
+    }),
+  },
+  {
+    path: 'ai-usage',
+    handle: handle({ title: 'AI usage', breadcrumb: 'AI usage' }),
+    lazy: async () => ({
+      Component: (await import('@/features/ai/pages/AdminAiUsagePage')).AdminAiUsagePage,
     }),
   },
   {

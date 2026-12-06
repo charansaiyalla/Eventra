@@ -110,6 +110,23 @@ const envSchema = z
     /** HMAC key that derives QR ticket credentials. Required in production; never rotate casually (tickets stop scanning). */
     TICKET_QR_SECRET: secret(32),
 
+    // --- AI (Module 25) --------------------------------------------------------
+    /** anthropic: Claude via the official SDK. Unset/none: AI features report "not configured". */
+    AI_PROVIDER: withDefault(z.enum(['anthropic', 'none']), 'none'),
+    AI_API_KEY: secret(8),
+    AI_MODEL: withDefault(z.string().min(3).max(100), 'claude-opus-5-5'),
+    /** Optional API base URL (proxies / gateways). Must be https in production. */
+    AI_BASE_URL: optional(z.url()),
+    AI_TIMEOUT_MS: withDefault(int(2_000, 120_000), 45_000),
+    /** Successful + failed AI requests allowed per user / organization per UTC day. */
+    AI_USER_DAILY_LIMIT: withDefault(int(0, 10_000), 40),
+    AI_ORG_DAILY_LIMIT: withDefault(int(0, 100_000), 300),
+    /** USD per million tokens, for cost estimates in usage records (defaults: Claude Opus 5.5 list prices). */
+    AI_INPUT_USD_PER_MTOK: withDefault(z.coerce.number().min(0).max(1_000), 4),
+    AI_OUTPUT_USD_PER_MTOK: withDefault(z.coerce.number().min(0).max(1_000), 20),
+    /** Shown by the support assistant when it escalates (e.g. support@yourdomain). */
+    SUPPORT_EMAIL: optional(z.email()),
+
     // --- Future integrations: optional until their module wires them up -----
     RAZORPAY_KEY_ID: optional(z.string().min(1)),
     RAZORPAY_KEY_SECRET: secret(8),

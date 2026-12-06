@@ -9,6 +9,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EventCard } from '@/features/marketplace/EventCard';
 import { formatEventDateTime } from '@/lib/zoned-time';
+import { RecommendedEvents } from '@/features/ai/RecommendedEvents';
 import { useAuthStore } from '@/stores/auth-store';
 
 import { useCustomerDashboard } from '../api';
@@ -72,6 +73,8 @@ export function CustomerDashboardPage() {
             />
             <Stat icon={User} label="Profile" value={1} to="/account/profile" />
           </div>
+
+          <RecommendedEvents />
 
           <section aria-labelledby="bookings-heading" className="grid gap-4">
             <div className="flex items-end justify-between gap-3">

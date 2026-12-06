@@ -7,6 +7,8 @@ import {
   CouponModel,
   CouponRedemptionModel,
 } from '../../../modules/coupons/coupon.model.js';
+import { AiInsightModel } from '../../../modules/ai/ai-features.service.js';
+import { AiUsageModel } from '../../../modules/ai/ai-usage.model.js';
 import { EventReportModel } from '../../../modules/admin/event-moderation.js';
 import { PlanModel, SubscriptionModel } from '../../../modules/admin/plans.js';
 import { PlatformSettingsModel } from '../../../modules/admin/platform-settings.js';
@@ -88,4 +90,6 @@ export const indexedModels: readonly IndexedModel[] = [
   PlanModel,
   SubscriptionModel,
   EventReportModel,
+  AiUsageModel,
+  AiInsightModel,
 ];

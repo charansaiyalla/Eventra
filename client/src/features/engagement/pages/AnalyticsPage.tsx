@@ -18,6 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { SalesInsightsPanel } from '@/features/ai/SalesInsightsPanel';
 import { can } from '@/features/organizations/api';
 import { useScopedOrganization } from '@/features/organizations/use-scoped-organization';
 
@@ -111,6 +112,7 @@ export function AnalyticsPage() {
               hint="Bookings ÷ unique visitors"
             />
           </div>
+          <SalesInsightsPanel orgId={org.id} range={{ from, to }} />
           {!data.includesSales && (
             <InlineAlert variant="info" title="Sales figures hidden">
               Booking numbers need the booking.read permission.

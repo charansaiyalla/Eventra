@@ -7,6 +7,7 @@ import type {
 } from '@eventra/shared';
 import request from 'supertest';
 
+import type { AiProvider } from '../../../src/modules/ai/ai-provider.js';
 import type { PaymentOrderResponse } from '../../../src/modules/payments/payments.service.js';
 
 import {
@@ -16,6 +17,8 @@ import {
   type AuthHarness,
   type SignedIn,
 } from './auth-harness.js';
+import type { ConfigOverrides } from '../../helpers/test-app.js';
+
 import { addTicketType, completeEventBody, createCategory } from './event-harness.js';
 import { FakeRazorpay, TEST_RAZORPAY, checkoutSignature } from './fake-razorpay.js';
 import { createOrganization } from './org-harness.js';
@@ -34,12 +37,20 @@ export interface CommerceWorld {
 
 /** A published event with a paid (₹499) and a free ticket type, Razorpay faked. */
 export async function createCommerceWorld(
-  options: { startInDays?: number; eventBody?: Record<string, unknown> } = {},
+  options: {
+    startInDays?: number;
+    eventBody?: Record<string, unknown>;
+    aiProvider?: AiProvider | null;
+    config?: ConfigOverrides;
+  } = {},
 ): Promise<CommerceWorld> {
   const razorpay = new FakeRazorpay();
   const h = createAuthHarness(
-    { payments: { razorpay: TEST_RAZORPAY } },
-    { paymentGateway: razorpay },
+    { payments: { razorpay: TEST_RAZORPAY }, ...options.config },
+    {
+      paymentGateway: razorpay,
+      ...(options.aiProvider !== undefined && { aiProvider: options.aiProvider }),
+    },
   );
   const owner = await signUpAndLogin(h, 'owner@example.com', { name: 'Olivia Owner' });
   const org = await createOrganization(h, owner);

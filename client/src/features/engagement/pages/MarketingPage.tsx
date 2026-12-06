@@ -43,6 +43,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
+import { MarketingAssistant } from '@/features/ai/MarketingAssistant';
 import { useEventList } from '@/features/events/api';
 import { can } from '@/features/organizations/api';
 import { useScopedOrganization } from '@/features/organizations/use-scoped-organization';
@@ -281,9 +282,12 @@ export function MarketingPage() {
         title="Marketing"
         description="See how your coupons perform and email customers who opted in."
         actions={
-          <Button onClick={() => setCreating(true)}>
-            <Plus aria-hidden /> New campaign
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <MarketingAssistant orgId={org.id} />
+            <Button onClick={() => setCreating(true)}>
+              <Plus aria-hidden /> New campaign
+            </Button>
+          </div>
         }
       />
       <div className="grid gap-8">

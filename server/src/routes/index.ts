@@ -1,4 +1,9 @@
 import {
+  createAdminAiRouter,
+  createCustomerAiRouter,
+  createOrganizerAiRouter,
+} from '../modules/ai/ai.routes.js';
+import {
   createAdminRouter,
   createOrganizerPlatformRouter,
   createPlatformRouter,
@@ -168,6 +173,28 @@ export function createApiRouter({ config, lifecycle, services }: ApiRouterDeps):
     createEventsRouter({ events: services.events }),
   );
   router.use('/organizations/:organizationId', services.authenticate, createTeamRouter(teamDeps));
+  router.use(
+    '/organizations/:organizationId/ai',
+    services.authenticate,
+    createOrganizerAiRouter({
+      features: services.aiFeatures,
+      ai: services.ai,
+      rateLimitsEnabled: config.auth.rateLimitsEnabled,
+    }),
+  );
+  router.use(
+    createCustomerAiRouter({
+      features: services.aiFeatures,
+      recommendations: services.recommendations,
+      ai: services.ai,
+      authenticate: services.authenticate,
+      rateLimitsEnabled: config.auth.rateLimitsEnabled,
+    }),
+  );
+  router.use(
+    '/admin/ai-usage',
+    createAdminAiRouter({ ai: services.ai, authenticate: services.authenticate }),
+  );
   router.use(
     createPlatformRouter({
       settings: services.platformSettings,

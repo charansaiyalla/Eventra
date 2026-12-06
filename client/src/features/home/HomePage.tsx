@@ -23,6 +23,7 @@ import { useMarketplaceHome } from '@/features/marketplace/api';
 import { EventArtwork } from '@/features/marketplace/EventArtwork';
 import { EventCard } from '@/features/marketplace/EventCard';
 import { locationLabel } from '@/features/marketplace/labels';
+import { RecommendedEvents } from '@/features/ai/RecommendedEvents';
 import { cn } from '@/lib/utils';
 
 const ease = [0.16, 1, 0.3, 1] as const;
@@ -371,6 +372,10 @@ export function HomePage() {
           </ul>
         </Section>
       )}
+
+      <div className="container-page pt-6">
+        <RecommendedEvents title="Picked for you" />
+      </div>
 
       <section className="container-page pb-20 pt-6">
         <div className="relative overflow-hidden rounded-panel border border-border p-8 md:p-14">

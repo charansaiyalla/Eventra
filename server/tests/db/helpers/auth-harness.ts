@@ -55,7 +55,7 @@ export interface AuthHarness {
 
 export function createAuthHarness(
   overrides: ConfigOverrides = {},
-  serviceOverrides: Pick<ServiceOverrides, 'media' | 'paymentGateway'> = {},
+  serviceOverrides: Pick<ServiceOverrides, 'media' | 'paymentGateway' | 'aiProvider'> = {},
 ): AuthHarness {
   const config = buildTestConfig(
     {},

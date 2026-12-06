@@ -32,6 +32,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { usePublicCategories } from '@/features/catalog/api';
 import { LocationFields, type LocationErrors } from '@/features/locations/LocationFields';
 import { can } from '@/features/organizations/api';
+import { EventDescriptionAssistant } from '@/features/ai/EventDescriptionAssistant';
 import { useScopedOrganization } from '@/features/organizations/use-scoped-organization';
 import { TicketManager } from '@/features/tickets/TicketManager';
 import { VenuePicker } from '@/features/venues/VenuePicker';
@@ -124,6 +125,23 @@ function EventWizard({ initial }: { initial: Parameters<typeof valuesFromEvent>[
     () => roots.find((root) => root.id === categoryId)?.children ?? [],
     [roots, categoryId],
   );
+
+  /** Facts from the form the AI assistant may use (all editable in its dialog). */
+  const aiContext = () => {
+    const v = form.getValues();
+    const category = roots.find((r) => r.id === v.categoryId)?.name ?? '';
+    const loc = v.hasLocation ? v.location : null;
+    return {
+      title: v.title,
+      category,
+      location: loc
+        ? loc.type === 'online'
+          ? 'Online'
+          : [loc.venueName, loc.city].filter(Boolean).join(', ')
+        : '',
+      dateTime: v.startsAt ? `${v.startsAt.replace('T', ' ')} (${v.timezone})` : '',
+    };
+  };
 
   // Warn before leaving with unsaved changes (in-app navigation).
   const dirty = form.formState.isDirty;
@@ -363,6 +381,25 @@ function EventWizard({ initial }: { initial: Parameters<typeof valuesFromEvent>[
           {step === 'details' && (
             <Card>
               <CardContent className="grid gap-5">
+                {can(org, 'event.update') && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-dashed border-border p-3 text-sm">
+                    <span className="text-muted">
+                      Stuck on words? Draft a description from your details, then edit it.
+                    </span>
+                    <EventDescriptionAssistant
+                      orgId={org.id}
+                      context={aiContext()}
+                      current={{
+                        summary: form.getValues('summary'),
+                        description: form.getValues('description'),
+                        tags: form.getValues('tags'),
+                      }}
+                      onApply={(field, value) =>
+                        form.setValue(field, value, { shouldDirty: true, shouldValidate: true })
+                      }
+                    />
+                  </div>
+                )}
                 <FormField
                   label="Description"
                   description="What attendees can expect (at least 30 characters to publish)."

@@ -108,6 +108,9 @@ export function PublicLayout() {
             <Link className="text-muted hover:text-foreground" to="/organizer">
               Host an event
             </Link>
+            <Link className="text-muted hover:text-foreground" to="/help">
+              Help
+            </Link>
             <Link className="text-muted hover:text-foreground" to="/account">
               My account
             </Link>
