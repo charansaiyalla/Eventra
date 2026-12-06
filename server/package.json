@@ -4,6 +4,9 @@
   "private": true,
   "description": "Eventra REST API (Express + TypeScript)",
   "type": "module",
+  "files": [
+    "dist"
+  ],
   "main": "./dist/server.js",
   "scripts": {
     "dev": "pnpm run --parallel \"/^dev:(api|worker)$/\"",
@@ -24,7 +27,8 @@
     "test:integration": "vitest run --project db",
     "test:coverage": "vitest run --project app --project db --coverage",
     "e2e:server": "tsx tests/e2e/server.ts",
-    "perf": "tsx tests/perf/load.ts"
+    "perf": "tsx tests/perf/load.ts",
+    "db:migrate": "tsx src/scripts/db-migrate.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

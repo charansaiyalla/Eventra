@@ -76,6 +76,42 @@ services:
       retries: 10
       start_period: 5s
 
+  # --- Optional: the production image, for a production-like local run ---------
+  #   docker compose --profile app up --build
+  # Uses server/.env for secrets/config; database and Redis point at the
+  # services above (directConnection: the replica set member address is
+  # 127.0.0.1:<port>, which isn't reachable from another container).
+  api:
+    profiles: ['app']
+    build: .
+    env_file: server/.env
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: mongodb://mongo:${MONGO_PORT:-27018}/?directConnection=true
+      REDIS_URL: redis://redis:6379
+    ports:
+      - '127.0.0.1:4000:4000'
+    depends_on:
+      mongo: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    networks:
+      - eventra-internal
+
+  worker:
+    profiles: ['app']
+    build: .
+    command: ['node', 'dist/worker.js']
+    env_file: server/.env
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: mongodb://mongo:${MONGO_PORT:-27018}/?directConnection=true
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      mongo: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    networks:
+      - eventra-internal
+
 volumes:
   mongo-data:
   mongo-config:

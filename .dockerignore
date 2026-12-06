@@ -1,0 +1,20 @@
+# Keep the build context small and free of secrets.
+**/node_modules
+**/dist
+**/coverage
+**/.vite
+**/*.log
+**/.env
+**/.env.*
+!**/.env.example
+**/.dev-mailbox
+**/.dev-credentials.txt
+.git
+.github
+docs
+e2e
+test-results
+playwright-report
+client/src
+client/public
+server/tests

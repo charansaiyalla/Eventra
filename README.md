@@ -58,6 +58,8 @@ infra config), `.github/` (CI workflows).
   [docs/super-admin.md](docs/super-admin.md)
 - AI features (Claude), usage limits and safety:
   [docs/ai.md](docs/ai.md)
+- Deployment (Vercel, Render, Atlas, Upstash, CI/CD, backups): [docs/deployment.md](docs/deployment.md)
+  · environment variables: [docs/environment.md](docs/environment.md)
 - Testing strategy, coverage, E2E and load tests: [docs/testing.md](docs/testing.md)
 - Security audit: [docs/security-audit.md](docs/security-audit.md) · performance:
   [docs/performance-report.md](docs/performance-report.md) · readiness:

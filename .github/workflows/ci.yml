@@ -1,0 +1,122 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '22'
+  TEST_MONGODB_URI: mongodb://127.0.0.1:27018/?replicaSet=rs0
+  TEST_REDIS_URL: redis://127.0.0.1:6379
+
+jobs:
+  verify:
+    name: Format, lint, typecheck, unit tests, build, audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      # Fails on high/critical advisories in production dependencies.
+      - run: pnpm audit --prod --audit-level=high
+
+  integration:
+    name: DB + infrastructure integration (with coverage gates)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      redis:
+        image: redis:7.4-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start MongoDB single-node replica set
+        run: |
+          docker run -d --name mongo -p 27018:27018 mongo:8.0 mongod --replSet rs0 --bind_ip_all --port 27018
+          for i in $(seq 1 30); do
+            docker exec mongo mongosh --port 27018 --quiet --eval "try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: '127.0.0.1:27018' }] }) }; quit(db.hello().isWritablePrimary ? 0 : 1)" && break
+            sleep 2
+          done
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @eventra/server test:coverage
+      - run: pnpm --filter @eventra/client test:coverage
+      - run: pnpm test:infra
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: |
+            server/coverage
+            client/coverage
+          retention-days: 14
+
+  e2e:
+    name: End-to-end (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start MongoDB single-node replica set
+        run: |
+          docker run -d --name mongo -p 27028:27028 mongo:8.0 mongod --replSet rs0 --bind_ip_all --port 27028
+          for i in $(seq 1 30); do
+            docker exec mongo mongosh --port 27028 --quiet --eval "try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: '127.0.0.1:27028' }] }) }; quit(db.hello().isWritablePrimary ? 0 : 1)" && break
+            sleep 2
+          done
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
+
+  docker:
+    name: Server image builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: eventra-server:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

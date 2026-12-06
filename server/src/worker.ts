@@ -6,6 +6,8 @@
  * idempotent cleanup / reconciliation sweeps; see jobs/maintenance.ts).
  * The worker needs MongoDB and Redis.
  */
+import { createServer, type Server } from 'node:http';
+
 import type { Queue, Worker } from 'bullmq';
 
 import { appConfig } from './config/app.config.js';
@@ -25,6 +27,34 @@ const infrastructureConfig = loadInfrastructureConfig();
 const infrastructure = new Infrastructure(infrastructureConfig, logger);
 const workers: Worker[] = [];
 const queues: Queue[] = [];
+let healthServer: Server | null = null;
+
+/**
+ * Optional liveness endpoint for hosts that probe workers over HTTP
+ * (WORKER_HEALTH_PORT). Not public: bind it to the private network only.
+ * 200 when MongoDB and Redis are connected and every BullMQ worker runs.
+ */
+function startHealthServer(port: number): void {
+  healthServer = createServer((req, res) => {
+    const healthy =
+      infrastructure.mongo.isConnected &&
+      infrastructure.redis.isConnected &&
+      workers.length > 0 &&
+      workers.every((w) => w.isRunning());
+    res.writeHead(req.url === '/health' ? (healthy ? 200 : 503) : 404, {
+      'content-type': 'application/json',
+    });
+    res.end(
+      JSON.stringify({
+        status: healthy ? 'ok' : 'unhealthy',
+        mongo: infrastructure.mongo.isConnected,
+        redis: infrastructure.redis.isConnected,
+        workers: workers.map((w) => ({ name: w.name, running: w.isRunning() })),
+      }),
+    );
+  });
+  healthServer.listen(port, () => logger.info({ port }, 'Worker health endpoint listening'));
+}
 
 async function start(): Promise<void> {
   await infrastructure.connect();
@@ -36,6 +66,9 @@ async function start(): Promise<void> {
   workers.push(createMaintenanceWorker(infrastructureConfig.redis, tasks, logger));
   workers.push(...services.workers.map((create) => create(infrastructureConfig.redis, logger)));
   queues.push(await scheduleMaintenance(infrastructureConfig.redis, tasks));
+
+  const healthPort = Number(process.env.WORKER_HEALTH_PORT ?? 0);
+  if (healthPort > 0) startHealthServer(healthPort);
 
   logger.info(
     {
@@ -53,6 +86,7 @@ async function stop(signal: string): Promise<void> {
   stopping = true;
   logger.info({ signal }, 'Worker shutting down; finishing active jobs');
   // close() waits for jobs in progress, then releases the Redis connections.
+  healthServer?.close();
   await Promise.allSettled([...workers.map((w) => w.close()), ...queues.map((q) => q.close())]);
   await Promise.allSettled([infrastructure.redis.disconnect(), infrastructure.mongo.disconnect()]);
   logger.info('Worker stopped');
