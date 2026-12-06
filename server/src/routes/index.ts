@@ -1,3 +1,18 @@
+import {
+  createAnalyticsRouter,
+  createOrganizerAnalyticsRouter,
+} from '../modules/analytics/analytics.routes.js';
+import {
+  createMarketingRouter,
+  createUnsubscribeRouter,
+} from '../modules/marketing/marketing.routes.js';
+import { createNotificationsRouter } from '../modules/notifications/notifications.routes.js';
+import { createReportsRouter } from '../modules/reports/reports.routes.js';
+import {
+  createAdminReviewsRouter,
+  createOrganizerReviewsRouter,
+  createReviewsRouter,
+} from '../modules/reviews/reviews.routes.js';
 import { createStudioRouter } from '../modules/studio/studio.routes.js';
 import { createCheckinRouter } from '../modules/checkin/checkin.routes.js';
 import {
@@ -145,6 +160,61 @@ export function createApiRouter({ config, lifecycle, services }: ApiRouterDeps):
     createEventsRouter({ events: services.events }),
   );
   router.use('/organizations/:organizationId', services.authenticate, createTeamRouter(teamDeps));
+  // Before the public events router: owns /events/:slug/reviews and /events/:slug/views.
+  router.use(
+    createReviewsRouter({
+      reviews: services.reviews,
+      authenticate: services.authenticate,
+      rateLimitsEnabled: config.auth.rateLimitsEnabled,
+    }),
+  );
+  router.use(
+    createAnalyticsRouter({
+      analytics: services.analytics,
+      rateLimitsEnabled: config.auth.rateLimitsEnabled,
+    }),
+  );
+  router.use(
+    '/notifications',
+    createNotificationsRouter({
+      notifications: services.notifications,
+      authenticate: services.authenticate,
+    }),
+  );
+  router.use(
+    '/marketing',
+    createUnsubscribeRouter({
+      marketing: services.marketing,
+      rateLimitsEnabled: config.auth.rateLimitsEnabled,
+    }),
+  );
+  router.use(
+    '/organizations/:organizationId/marketing',
+    services.authenticate,
+    createMarketingRouter({ marketing: services.marketing }),
+  );
+  router.use(
+    '/organizations/:organizationId/reports',
+    services.authenticate,
+    createReportsRouter({
+      reports: services.reports,
+      rateLimitsEnabled: config.auth.rateLimitsEnabled,
+    }),
+  );
+  router.use(
+    '/organizations/:organizationId',
+    services.authenticate,
+    createOrganizerAnalyticsRouter({ analytics: services.analytics }),
+  );
+  router.use(
+    '/organizations/:organizationId',
+    services.authenticate,
+    createOrganizerReviewsRouter({ reviews: services.reviews }),
+  );
+  router.use(
+    '/admin/reviews',
+    createAdminReviewsRouter({ reviews: services.reviews, authenticate: services.authenticate }),
+  );
   router.use('/categories', createCategoriesRouter({ categories: services.categories }));
   router.use('/events', createPublicEventsRouter({ search: services.eventSearch }));
   const bookingRouters = createBookingsRouter({

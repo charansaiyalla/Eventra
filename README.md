@@ -52,6 +52,8 @@ infra config), `.github/` (CI workflows).
   [docs/checkin.md](docs/checkin.md)
 - Organizer Studio, bookings management, finance and CSV export:
   [docs/studio-finance.md](docs/studio-finance.md)
+- Analytics, reviews, notifications, marketing campaigns and reports:
+  [docs/engagement.md](docs/engagement.md)
 
 ## Prerequisites
 

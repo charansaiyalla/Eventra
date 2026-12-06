@@ -11,6 +11,8 @@ import { BookingModel } from '../bookings/booking.model.js';
 import { IssuedTicketModel } from '../digital-tickets/issued-ticket.model.js';
 import { EventModel } from '../events/event.model.js';
 import type { OutboxService } from '../outbox/outbox.service.js';
+
+import type { NotificationsService } from './notifications.service.js';
 import { UserModel } from '../users/user.model.js';
 
 function when(startsAt: Date | null | undefined, timezone: string): string {
@@ -59,10 +61,19 @@ export function registerCommerceNotifications(
   outbox: OutboxService,
   email: EmailService,
   clientUrl: string,
+  notifications: NotificationsService,
 ): void {
   outbox.register('email.booking_confirmed', async (payload) => {
     const facts = await bookingEmailFacts(String(payload.bookingId), clientUrl);
     if (!facts) return;
+    await notifications.createOnce({
+      userId: facts.booking.userId,
+      type: 'booking_confirmed',
+      title: `Booking confirmed: ${facts.eventTitle}`,
+      body: `Booking ${facts.booking.reference} is confirmed. ${facts.when}.`,
+      link: `/account/bookings/${String(payload.bookingId)}`,
+      dedupeKey: `booking-confirmed:${String(payload.bookingId)}`,
+    });
     await email.send({
       to: facts.to,
       category: 'booking_confirmed',
@@ -89,6 +100,14 @@ export function registerCommerceNotifications(
       .sort({ sequence: 1 })
       .lean();
     if (tickets.length === 0) return; // voided before delivery: nothing to send
+    await notifications.createOnce({
+      userId: facts.booking.userId,
+      type: 'tickets_issued',
+      title: `Your tickets for ${facts.eventTitle} are ready`,
+      body: `${tickets.length} ticket${tickets.length === 1 ? '' : 's'} with QR codes. Show them at the entrance.`,
+      link: '/account/tickets',
+      dedupeKey: `tickets-issued:${bookingId}`,
+    });
     await email.send({
       to: facts.to,
       category: 'tickets_issued',
@@ -108,6 +127,14 @@ export function registerCommerceNotifications(
   outbox.register('email.payment_failed', async (payload, messageId) => {
     const facts = await bookingEmailFacts(String(payload.bookingId), clientUrl);
     if (!facts) return;
+    await notifications.createOnce({
+      userId: facts.booking.userId,
+      type: 'payment_failed',
+      title: 'Payment failed',
+      body: `The payment for booking ${facts.booking.reference} (${facts.eventTitle}) didn't go through.`,
+      link: `/account/bookings/${String(payload.bookingId)}`,
+      dedupeKey: `payment-failed:${messageId.toString()}`,
+    });
     await email.send({
       to: facts.to,
       category: 'payment_failed',
@@ -126,6 +153,20 @@ export function registerCommerceNotifications(
     const facts = await bookingEmailFacts(refund.bookingId.toString(), clientUrl);
     if (!facts) return;
     const status = String(payload.status) as 'processing' | 'succeeded' | 'failed' | 'rejected';
+    const statusText = {
+      processing: 'is being processed',
+      succeeded: 'was completed',
+      failed: 'failed',
+      rejected: 'was declined',
+    }[status];
+    await notifications.createOnce({
+      userId: facts.booking.userId,
+      type: 'refund_update',
+      title: `Refund ${statusText}`,
+      body: `Your refund for booking ${facts.booking.reference} (${facts.eventTitle}) ${statusText}.`,
+      link: `/account/bookings/${refund.bookingId.toString()}`,
+      dedupeKey: `refund-${status}:${refund._id.toString()}`,
+    });
     await email.send({
       to: facts.to,
       category: `refund_${status}`,
@@ -147,6 +188,16 @@ export function registerCommerceNotifications(
     if (!facts) return;
     const event = await EventModel.findById(facts.booking.eventId).select('cancellation').lean();
     const paid = facts.booking.totalAmount > 0 && facts.booking.paymentStatus !== 'unpaid';
+    await notifications.createOnce({
+      userId: facts.booking.userId,
+      type: 'event_cancelled',
+      title: `${facts.eventTitle} was cancelled`,
+      body: paid
+        ? 'A full refund has been started for your booking.'
+        : 'Your booking was cancelled. No payment was taken.',
+      link: `/account/bookings/${String(payload.bookingId)}`,
+      dedupeKey: `event-cancelled:${String(payload.bookingId)}`,
+    });
     await email.send({
       to: facts.to,
       category: 'event_cancelled',

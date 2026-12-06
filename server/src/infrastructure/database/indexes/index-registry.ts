@@ -7,6 +7,20 @@ import {
   CouponModel,
   CouponRedemptionModel,
 } from '../../../modules/coupons/coupon.model.js';
+import {
+  EventDailyStatModel,
+  EventVisitorDayModel,
+} from '../../../modules/analytics/analytics.model.js';
+import {
+  CampaignModel,
+  CampaignRecipientModel,
+  MarketingUnsubscribeModel,
+} from '../../../modules/marketing/marketing.model.js';
+import {
+  NotificationModel,
+  NotificationPreferenceModel,
+} from '../../../modules/notifications/notification.model.js';
+import { ReviewModel, ReviewReportModel } from '../../../modules/reviews/review.model.js';
 import { CheckinLogModel } from '../../../modules/checkin/checkin-log.model.js';
 import { IssuedTicketModel } from '../../../modules/digital-tickets/issued-ticket.model.js';
 import { OutboxMessageModel } from '../../../modules/outbox/outbox.service.js';
@@ -58,4 +72,13 @@ export const indexedModels: readonly IndexedModel[] = [
   RefundModel,
   IssuedTicketModel,
   CheckinLogModel,
+  NotificationModel,
+  NotificationPreferenceModel,
+  ReviewModel,
+  ReviewReportModel,
+  EventVisitorDayModel,
+  EventDailyStatModel,
+  CampaignModel,
+  CampaignRecipientModel,
+  MarketingUnsubscribeModel,
 ];

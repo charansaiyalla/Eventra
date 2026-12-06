@@ -1,5 +1,9 @@
 import {
+  Bell,
   Building2,
+  ChartColumn,
+  FileSpreadsheet,
+  Megaphone,
   CalendarDays,
   Heart,
   IndianRupee,
@@ -22,6 +26,7 @@ import {
 import type { Permission } from '@eventra/shared';
 
 import { UserMenu } from '@/features/auth/components/UserMenu';
+import { NotificationBell } from '@/features/engagement/NotificationBell';
 import { useOrganization } from '@/features/organizations/api';
 import { OrganizationSwitcher } from '@/features/organizations/components/OrganizationSwitcher';
 import { useOrganizationStore } from '@/stores/organization-store';
@@ -41,6 +46,7 @@ const customerNav: NavSection[] = [
       { label: 'My tickets', to: '/account/tickets', icon: QrCode },
       { label: 'Bookings', to: '/account/bookings', icon: Ticket },
       { label: 'Wishlist', to: '/account/wishlist', icon: Heart },
+      { label: 'Notifications', to: '/account/notifications', icon: Bell },
       { label: 'Profile', to: '/account/profile', icon: User },
       { label: 'Settings', to: '/account/settings', icon: Settings },
     ],
@@ -79,7 +85,10 @@ function organizerNav(
         has('checkin.read') && { label: 'Attendees', to: `${base}/attendees`, icon: Users },
         has('checkin.read') && { label: 'Check-in', to: `${base}/check-in`, icon: ScanLine },
         has('finance.read') && { label: 'Finance', to: `${base}/finance`, icon: IndianRupee },
+        has('analytics.read') && { label: 'Analytics', to: `${base}/analytics`, icon: ChartColumn },
+        has('marketing.manage') && { label: 'Marketing', to: `${base}/marketing`, icon: Megaphone },
         has('team.read') && { label: 'Team', to: `${base}/team`, icon: UsersRound },
+        { label: 'Reports', to: `${base}/reports`, icon: FileSpreadsheet },
         { label: 'Settings', to: `${base}/settings`, icon: Settings },
       ]),
     },
@@ -105,8 +114,17 @@ const adminNav: NavSection[] = [
   },
 ];
 
+function HeaderActions() {
+  return (
+    <>
+      <NotificationBell />
+      <UserMenu />
+    </>
+  );
+}
+
 export function CustomerLayout() {
-  return <AppShell area="My account" sections={customerNav} headerActions={<UserMenu />} />;
+  return <AppShell area="My account" sections={customerNav} headerActions={<HeaderActions />} />;
 }
 
 export function OrganizerLayout() {
@@ -117,11 +135,11 @@ export function OrganizerLayout() {
       area="Organizer"
       sections={organizerNav(activeOrganizationId, organization.data?.membership.permissions)}
       sidebarTop={<OrganizationSwitcher />}
-      headerActions={<UserMenu />}
+      headerActions={<HeaderActions />}
     />
   );
 }
 
 export function AdminLayout() {
-  return <AppShell area="Super Admin" sections={adminNav} headerActions={<UserMenu />} />;
+  return <AppShell area="Super Admin" sections={adminNav} headerActions={<HeaderActions />} />;
 }

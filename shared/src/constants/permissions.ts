@@ -25,6 +25,8 @@ export const PERMISSIONS = {
   'refund.manage': 'Issue refunds',
   'checkin.read': 'View check-in status',
   'checkin.scan': 'Scan tickets and check attendees in',
+  'analytics.read': 'View event traffic, conversion and sales analytics',
+  'marketing.manage': 'View coupon performance and send marketing campaigns',
 } as const;
 
 export type Permission = keyof typeof PERMISSIONS;
@@ -47,6 +49,7 @@ export const PERMISSION_GROUPS: { label: string; permissions: Permission[] }[] =
   { label: 'Bookings', permissions: ['booking.read', 'booking.manage'] },
   { label: 'Finance', permissions: ['finance.read', 'refund.manage'] },
   { label: 'Check-in', permissions: ['checkin.read', 'checkin.scan'] },
+  { label: 'Marketing', permissions: ['analytics.read', 'marketing.manage'] },
 ];
 
 export type SystemRoleKey =
@@ -92,6 +95,8 @@ export const SYSTEM_ROLES: readonly SystemRoleDefinition[] = [
       'ticket.manage',
       'booking.read',
       'checkin.read',
+      'analytics.read',
+      'marketing.manage',
     ],
   },
   {
@@ -107,6 +112,7 @@ export const SYSTEM_ROLES: readonly SystemRoleDefinition[] = [
       'booking.manage',
       'finance.read',
       'refund.manage',
+      'analytics.read',
     ],
   },
   {

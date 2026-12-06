@@ -7,6 +7,7 @@ const sections = [
   { to: 'personal', label: 'Personal' },
   { to: 'security', label: 'Security' },
   { to: 'sessions', label: 'Sessions' },
+  { to: 'notifications', label: 'Notifications' },
   { to: 'account', label: 'Account' },
 ];
 

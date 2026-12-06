@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { UserMenu } from '@/features/auth/components/UserMenu';
+import { NotificationBell } from '@/features/engagement/NotificationBell';
 import { ApiStatusIndicator } from '@/features/system/ApiStatusIndicator';
 import { useDocumentTitle } from '@/hooks/use-route-meta';
 import { cn } from '@/lib/utils';
@@ -56,6 +57,7 @@ export function PublicLayout() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
+            <NotificationBell />
             <UserMenu />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

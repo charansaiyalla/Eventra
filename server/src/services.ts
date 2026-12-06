@@ -20,6 +20,11 @@ import { EventsService } from './modules/events/events.service.js';
 import { MediaCleanupService } from './modules/media/media-cleanup.service.js';
 import { BookingsService } from './modules/bookings/bookings.service.js';
 import { CouponsService } from './modules/coupons/coupons.service.js';
+import { AnalyticsService } from './modules/analytics/analytics.service.js';
+import { MarketingService } from './modules/marketing/marketing.service.js';
+import { NotificationsService } from './modules/notifications/notifications.service.js';
+import { ReportsService } from './modules/reports/reports.service.js';
+import { ReviewsService } from './modules/reviews/reviews.service.js';
 import { FinanceService } from './modules/studio/finance.service.js';
 import { StudioService } from './modules/studio/studio.service.js';
 import { CheckinService } from './modules/checkin/checkin.service.js';
@@ -87,6 +92,11 @@ export interface Services {
   checkin: CheckinService;
   studio: StudioService;
   finance: FinanceService;
+  notifications: NotificationsService;
+  reviews: ReviewsService;
+  analytics: AnalyticsService;
+  marketing: MarketingService;
+  reports: ReportsService;
   /** Periodic sweeps contributed by feature modules (see jobs/maintenance.ts). */
   maintenanceTasks: MaintenanceTask[];
   /** Extra BullMQ workers contributed by feature modules (created in the worker process). */
@@ -182,7 +192,8 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
   );
   const outbox = new OutboxService(logger.child({ component: 'outbox' }));
   bookings.setOutbox(outbox);
-  registerCommerceNotifications(outbox, email, config.clientUrl);
+  const notifications = new NotificationsService(audit);
+  registerCommerceNotifications(outbox, email, config.clientUrl, notifications);
   const gateway =
     overrides.paymentGateway !== undefined
       ? overrides.paymentGateway
@@ -220,6 +231,18 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
   const checkin = new CheckinService(audit);
   const studio = new StudioService();
   const finance = new FinanceService(config.finance);
+  const reviews = new ReviewsService(notifications, audit);
+  const analytics = new AnalyticsService(config.auth.tokenHashSecret);
+  const marketing = new MarketingService(
+    email,
+    outbox,
+    notifications,
+    audit,
+    logger.child({ component: 'marketing' }),
+    config.clientUrl,
+    config.auth.tokenHashSecret,
+  );
+  const reports = new ReportsService(marketing);
   if (config.tickets.derivedSecret && !config.isProduction) {
     logger.warn('TICKET_QR_SECRET is not set: QR credentials use a development-only derived key');
   }
@@ -299,6 +322,11 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
     checkin,
     studio,
     finance,
+    notifications,
+    reviews,
+    analytics,
+    marketing,
+    reports,
     maintenanceTasks,
     workers: [
       (redis, workerLogger) =>

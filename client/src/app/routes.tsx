@@ -29,6 +29,13 @@ const publicRoutes: RouteObject[] = [
     }),
   },
   {
+    path: 'unsubscribe',
+    handle: handle({ title: 'Unsubscribe' }),
+    lazy: async () => ({
+      Component: (await import('@/features/engagement/pages/UnsubscribePage')).UnsubscribePage,
+    }),
+  },
+  {
     path: 'events/:slug',
     handle: handle({ title: 'Event' }),
     lazy: async () => ({
@@ -184,6 +191,13 @@ const customerRoutes: RouteObject[] = [
     }),
   },
   {
+    path: 'notifications',
+    handle: handle({ title: 'Notifications', breadcrumb: 'Notifications' }),
+    lazy: async () => ({
+      Component: (await import('@/features/engagement/pages/NotificationsPage')).NotificationsPage,
+    }),
+  },
+  {
     path: 'wishlist',
     handle: handle({ title: 'Wishlist', breadcrumb: 'Wishlist' }),
     lazy: async () => ({
@@ -226,6 +240,10 @@ const customerRoutes: RouteObject[] = [
       })),
       settings('sessions', 'Sessions', async () => ({
         Component: (await import('@/features/account/settings/SessionsSettings')).SessionsSettings,
+      })),
+      settings('notifications', 'Notifications', async () => ({
+        Component: (await import('@/features/engagement/pages/NotificationSettings'))
+          .NotificationSettings,
       })),
       settings('account', 'Account', async () => ({
         Component: (await import('@/features/account/settings/AccountSettings')).AccountSettings,
@@ -427,6 +445,36 @@ const organizerRoutes: RouteObject[] = [
             ),
           },
         ],
+      },
+      {
+        path: 'analytics',
+        ...orgPage(
+          async () => ({
+            Component: (await import('@/features/engagement/pages/AnalyticsPage')).AnalyticsPage,
+          }),
+          'Analytics',
+          'Analytics',
+        ),
+      },
+      {
+        path: 'marketing',
+        ...orgPage(
+          async () => ({
+            Component: (await import('@/features/engagement/pages/MarketingPage')).MarketingPage,
+          }),
+          'Marketing',
+          'Marketing',
+        ),
+      },
+      {
+        path: 'reports',
+        ...orgPage(
+          async () => ({
+            Component: (await import('@/features/engagement/pages/ReportsPage')).ReportsPage,
+          }),
+          'Reports',
+          'Reports',
+        ),
       },
       {
         path: 'finance',

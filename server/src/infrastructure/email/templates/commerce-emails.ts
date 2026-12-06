@@ -138,3 +138,33 @@ export function ticketsIssuedTemplate(input: {
     ]),
   };
 }
+
+/**
+ * Organizer marketing email. The body is the organizer's plain text (escaped,
+ * never HTML), and every message carries a one-click unsubscribe link.
+ */
+export function campaignTemplate(input: {
+  organizationName: string;
+  subject: string;
+  body: string;
+  eventUrl: string | null;
+  unsubscribeUrl: string;
+}): RenderedEmail {
+  const paragraphs = input.body.split(/\n{2,}/).map((p) => escapeHtml(p).replace(/\n/g, '<br>'));
+  return {
+    subject: input.subject,
+    html: renderLayout({
+      preheader: input.subject,
+      heading: input.subject,
+      bodyHtml: `<p style="margin:0 0 8px;color:#929292">From ${escapeHtml(input.organizationName)}</p>${paragraphs.map((p) => `<p style="margin:0 0 12px">${p}</p>`).join('')}`,
+      ...(input.eventUrl && { action: { label: 'View event', url: input.eventUrl } }),
+      footnoteHtml: `You receive this because you booked with ${escapeHtml(input.organizationName)} and agreed to marketing emails. <a href="${escapeHtml(input.unsubscribeUrl)}" style="color:#929292">Unsubscribe</a>.`,
+    }),
+    text: renderText([
+      `From ${input.organizationName}`,
+      input.body,
+      ...(input.eventUrl ? [`View event: ${input.eventUrl}`] : []),
+      `Unsubscribe: ${input.unsubscribeUrl}`,
+    ]),
+  };
+}

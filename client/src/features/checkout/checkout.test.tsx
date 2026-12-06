@@ -9,6 +9,7 @@ import { apiClient } from '@/lib/api/api-client';
 import { ApiError } from '@/lib/api/api-error';
 import { useAuthStore } from '@/stores/auth-store';
 import { testSession } from '@/test/fixtures';
+import { engagementApi } from '@/features/engagement/api';
 import { renderRoutes } from '@/test/render';
 
 import { reservationsApi } from './api';
@@ -125,6 +126,12 @@ function hold(overrides: Partial<ReservationGroup> = {}): ReservationGroup {
 
 beforeEach(() => {
   useAuthStore.getState().setSession(testSession());
+  vi.spyOn(engagementApi, 'reviews').mockResolvedValue({
+    items: [],
+    summary: { average: null, count: 0, distribution: [0, 0, 0, 0, 0] },
+    pagination: { page: 1, limit: 10, totalItems: 0, totalPages: 0 },
+  });
+  vi.spyOn(engagementApi, 'trackView').mockResolvedValue({ counted: true });
   vi.spyOn(apiClient, 'request').mockResolvedValue({
     data: { success: true, message: 'ok', data: [], meta: { requestId: 'x' } },
   });

@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { EventReviews } from '@/features/engagement/EventReviews';
 import { TicketSelector } from '@/features/checkout/TicketSelector';
 import { WishlistButton } from '@/features/customer/WishlistButton';
 import { formatEventDateTime } from '@/lib/zoned-time';
@@ -245,6 +246,8 @@ export function PublicEventPage() {
               </p>
             )}
           </section>
+
+          <EventReviews slug={event.slug} trackViews={event.status === 'published'} />
 
           <section aria-labelledby="organizer-heading" className="grid gap-3">
             <h2 id="organizer-heading" className="text-h3">
