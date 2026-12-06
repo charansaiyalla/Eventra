@@ -1,6 +1,16 @@
 import type { OrganizerEvent } from '@eventra/shared';
 import { useMutation } from '@tanstack/react-query';
-import { Archive, Copy, Pencil, Rocket, Trash2, Undo2, XCircle } from 'lucide-react';
+import {
+  Archive,
+  Copy,
+  Pencil,
+  Rocket,
+  ScanLine,
+  Trash2,
+  Undo2,
+  Users,
+  XCircle,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
@@ -110,6 +120,20 @@ function Actions({ event }: { event: OrganizerEvent }) {
           <Button asChild variant="outline">
             <Link to="edit">
               <Pencil aria-hidden /> Edit
+            </Link>
+          </Button>
+        )}
+        {can(org, 'checkin.scan') && s === 'published' && (
+          <Button asChild variant="outline">
+            <Link to="check-in">
+              <ScanLine aria-hidden /> Check-in
+            </Link>
+          </Button>
+        )}
+        {can(org, 'checkin.read') && s !== 'draft' && (
+          <Button asChild variant="outline">
+            <Link to="attendees">
+              <Users aria-hidden /> Attendees
             </Link>
           </Button>
         )}

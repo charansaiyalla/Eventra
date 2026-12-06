@@ -364,6 +364,28 @@ const organizerRoutes: RouteObject[] = [
                   'Edit',
                 ),
               },
+              {
+                path: 'check-in',
+                ...orgPage(
+                  async () => ({
+                    Component: (await import('@/features/checkin/pages/CheckinScannerPage'))
+                      .CheckinScannerPage,
+                  }),
+                  'Check-in',
+                  'Check-in',
+                ),
+              },
+              {
+                path: 'attendees',
+                ...orgPage(
+                  async () => ({
+                    Component: (await import('@/features/checkin/pages/AttendeesPage'))
+                      .AttendeesPage,
+                  }),
+                  'Attendees',
+                  'Attendees',
+                ),
+              },
             ],
           },
         ],

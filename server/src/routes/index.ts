@@ -1,3 +1,4 @@
+import { createCheckinRouter } from '../modules/checkin/checkin.routes.js';
 import {
   createMyTicketsRouter,
   createOrganizerTicketsRouter,
@@ -118,6 +119,14 @@ export function createApiRouter({ config, lifecycle, services }: ApiRouterDeps):
     '/organizations/:organizationId/events/:eventId/tickets',
     services.authenticate,
     createTicketsRouter({ tickets: services.tickets }),
+  );
+  router.use(
+    '/organizations/:organizationId/events/:eventId/checkin',
+    services.authenticate,
+    createCheckinRouter({
+      checkin: services.checkin,
+      rateLimitsEnabled: config.auth.rateLimitsEnabled,
+    }),
   );
   router.use(
     '/organizations/:organizationId/events/:eventId/media',

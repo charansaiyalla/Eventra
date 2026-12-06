@@ -48,6 +48,8 @@ infra config), `.github/` (CI workflows).
   [docs/refunds.md](docs/refunds.md)
 - Digital tickets, QR credentials, PDF and ticket email:
   [docs/digital-tickets.md](docs/digital-tickets.md)
+- QR check-in, scanner, attendee management:
+  [docs/checkin.md](docs/checkin.md)
 
 ## Prerequisites
 

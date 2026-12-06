@@ -1,6 +1,7 @@
 export * from './constants/app.js';
 export * from './constants/auth.js';
 export * from './constants/catalog.js';
+export * from './constants/checkin.js';
 export * from './constants/commerce.js';
 export * from './constants/digital-tickets.js';
 export * from './constants/events.js';
@@ -11,6 +12,7 @@ export type * from './types/api.js';
 export type * from './types/auth.js';
 export type * from './types/booking.js';
 export type * from './types/catalog.js';
+export type * from './types/checkin.js';
 export type * from './types/customer.js';
 export type * from './types/digital-ticket.js';
 export type * from './types/event.js';
