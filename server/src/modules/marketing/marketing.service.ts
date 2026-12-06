@@ -251,7 +251,7 @@ export class MarketingService {
           eventId: input.eventId ?? null,
         },
       },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean();
     if (!updated) {
       await this.load(org, id);
@@ -268,7 +268,7 @@ export class MarketingService {
         status: 'draft',
       },
       { $set: { status: 'cancelled' } },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean();
     if (!updated) {
       await this.load(org, id);

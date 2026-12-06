@@ -134,7 +134,7 @@ export class EventModerationService {
         'moderation.reviewStatus': { $in: ['not_required', 'changes_requested', 'rejected'] },
       },
       { $set: { 'moderation.reviewStatus': 'pending', 'moderation.submittedAt': new Date() } },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean();
     if (!updated) {
       if (!(await EventModel.exists({ _id: eventId, organizationId: org.organizationId })))

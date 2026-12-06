@@ -23,6 +23,7 @@ import {
 } from '../digital-tickets/issued-ticket.model.js';
 import { hashCredential, looksLikeCredential } from '../digital-tickets/ticket-credentials.js';
 import { EventModel } from '../events/event.model.js';
+import { RefundModel } from '../refunds/refund.model.js';
 import { UserModel } from '../users/user.model.js';
 
 import { CheckinLogModel, type LeanCheckinLog } from './checkin-log.model.js';
@@ -196,10 +197,18 @@ export class CheckinService {
     finish: (r: CheckinResultCode, t: TicketWithEvent | null) => Promise<CheckinResult>,
   ): Promise<CheckinResult> {
     if (ticket.status !== 'valid') return finish(STATUS_RESULT[ticket.status] ?? 'invalid', ticket);
+    // A customer cancellation in progress (refund that returns the tickets to
+    // sale) must not also admit: otherwise the holder could attend and be refunded.
+    const cancelling = await RefundModel.exists({
+      bookingId: ticket.bookingId,
+      openForBooking: true,
+      releaseInventory: true,
+    });
+    if (cancelling) return finish('cancelled', ticket);
     const admitted = (await IssuedTicketModel.findOneAndUpdate(
       { _id: ticket._id, eventId, status: 'valid' },
       { $set: { status: 'used', checkedInAt: now, checkedInBy: new Types.ObjectId(actor.userId) } },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean()) as TicketWithEvent | null;
     if (!admitted) {
       // Another scanner (or a refund) won the race: report what it is now.
@@ -259,7 +268,7 @@ export class CheckinService {
     const reverted = (await IssuedTicketModel.findOneAndUpdate(
       { ticketId, eventId: event._id, status: 'used' },
       { $set: { status: 'valid', checkedInAt: null, checkedInBy: null } },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean()) as TicketWithEvent | null;
     if (!reverted) {
       const exists = await IssuedTicketModel.exists({ ticketId, eventId: event._id });

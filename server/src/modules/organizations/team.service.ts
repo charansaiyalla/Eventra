@@ -543,7 +543,7 @@ export class TeamService {
         },
         $inc: { sendCount: 1 },
       },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean();
     if (!updated) throw notFound('INVITATION');
 

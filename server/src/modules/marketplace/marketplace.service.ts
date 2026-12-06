@@ -141,7 +141,7 @@ export class MarketplaceService {
     const updated = await EventModel.findOneAndUpdate(
       filter,
       { $set: { isFeatured } },
-      { new: true },
+      { returnDocument: 'after' },
     )
       .select('isFeatured status')
       .lean();

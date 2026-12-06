@@ -131,7 +131,7 @@ export class EventMediaService {
         ...extraFilter,
       },
       { ...update, $inc: { revision: 1 } },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean();
     if (!updated) {
       throw AppError.conflict(

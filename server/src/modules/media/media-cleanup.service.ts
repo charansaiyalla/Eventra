@@ -88,7 +88,7 @@ export class MediaCleanupService {
           $set: { status: 'processing', lockedUntil: new Date(now.getTime() + LOCK_MS) },
           $inc: { attempts: 1 },
         },
-        { new: true, sort: { nextAttemptAt: 1 } },
+        { returnDocument: 'after', sort: { nextAttemptAt: 1 } },
       ).lean();
       if (!row) break;
       result.processed += 1;

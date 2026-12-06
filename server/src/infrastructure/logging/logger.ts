@@ -31,6 +31,16 @@ export const REDACTED_PATHS = [
   '*.apiKey',
   '*.cardNumber',
   '*.cvv',
+  // QR ticket credentials, payment signatures and provider keys (defence in depth:
+  // request bodies are not logged, but objects passed to the logger might be).
+  'credential',
+  '*.credential',
+  '*.credentialNonce',
+  '*.credentialHash',
+  '*.razorpay_signature',
+  '*.signature',
+  '*.keySecret',
+  '*.webhookSecret',
 ];
 
 /** The single application logger. Use `req.log` inside requests (it adds the request ID). */

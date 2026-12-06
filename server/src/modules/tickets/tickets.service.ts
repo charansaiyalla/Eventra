@@ -322,7 +322,7 @@ export class TicketsService {
       updated = await TicketTypeModel.findOneAndUpdate(
         filter,
         { $set: set, $inc: inc },
-        { new: true },
+        { returnDocument: 'after' },
       ).lean();
     } catch (err) {
       this.translate(err);
@@ -395,7 +395,7 @@ export class TicketsService {
     const updated = (await TicketTypeModel.findOneAndUpdate(
       { _id: ticket._id, eventId: event._id },
       { $set: { status, updatedBy: new Types.ObjectId(userId) }, $inc: { revision: 1 } },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean()) as LeanTicket;
     await this.audit.record({
       action: status === 'active' ? 'ticket.activated' : 'ticket.deactivated',

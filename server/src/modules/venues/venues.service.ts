@@ -146,7 +146,7 @@ export class VenuesService {
       const venue = await VenueModel.findOneAndUpdate(
         { _id: new Types.ObjectId(venueId), organizationId: org.organizationId },
         { $set: set },
-        { new: true },
+        { returnDocument: 'after' },
       ).lean();
       if (!venue) throw notFound();
       await this.audit.record({
@@ -174,7 +174,7 @@ export class VenuesService {
     const venue = await VenueModel.findOneAndUpdate(
       { _id: toObjectId(venueId, notFound), organizationId: org.organizationId },
       { $set: { isActive, updatedBy: new Types.ObjectId(userId) } },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean();
     if (!venue) throw notFound();
     await this.audit.record({

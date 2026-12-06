@@ -219,7 +219,7 @@ export class CouponsService {
       const doc = (await CouponModel.findOneAndUpdate(
         { _id: current._id, organizationId: org.organizationId },
         { $set: set },
-        { new: true },
+        { returnDocument: 'after' },
       ).lean()) as LeanCoupon;
       await this.audit.record({
         action: 'coupon.updated',
@@ -336,7 +336,7 @@ export class CouponsService {
     const redemption = await CouponRedemptionModel.findOneAndUpdate(
       { bookingId, status: 'reserved' },
       { $set: { status: 'released' } },
-      { session, new: true },
+      { session, returnDocument: 'after' },
     ).lean();
     if (!redemption) return false;
     await CouponModel.updateOne(

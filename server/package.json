@@ -19,7 +19,12 @@
     "test:watch": "vitest --project app",
     "db:indexes": "tsx src/scripts/db-indexes.ts",
     "dev:user": "tsx src/scripts/create-dev-user.ts",
-    "dev:seed": "tsx src/scripts/seed-dev.ts"
+    "dev:seed": "tsx src/scripts/seed-dev.ts",
+    "test:unit": "vitest run --project app",
+    "test:integration": "vitest run --project db",
+    "test:coverage": "vitest run --project app --project db --coverage",
+    "e2e:server": "tsx tests/e2e/server.ts",
+    "perf": "tsx tests/perf/load.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
@@ -43,6 +48,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/autocannon": "^7.12.7",
     "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
@@ -50,6 +56,8 @@
     "@types/pdfkit": "^0.17.7",
     "@types/qrcode": "^1.5.6",
     "@types/supertest": "^7.2.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "autocannon": "^9.0.0",
     "pino-pretty": "^13.2.0",
     "supertest": "^7.3.2",
     "tsx": "^4.23.15",

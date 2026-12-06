@@ -277,7 +277,7 @@ export class IssuedTicketsService {
           revocationReason: reason,
         },
       },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean();
     if (!ticket) {
       const current = await IssuedTicketModel.findOne({

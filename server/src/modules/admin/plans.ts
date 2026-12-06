@@ -187,7 +187,7 @@ export class PlansService {
           ...(input.isActive !== undefined && { isActive: input.isActive }),
         },
       },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean();
     if (!plan) throw AppError.notFound('Plan not found', 'PLAN_NOT_FOUND');
     await this.audit.record({
@@ -260,7 +260,7 @@ export class PlansService {
         },
         $setOnInsert: { organizationId: new Types.ObjectId(organizationId) },
       },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: 'after' },
     ).lean();
     await this.audit.record({
       action: 'subscription.updated',

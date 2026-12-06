@@ -88,7 +88,7 @@ export class VerificationTokenService {
     const consumed = await VerificationTokenModel.findOneAndUpdate(
       { tokenHash, purpose, consumedAt: null, expiresAt: { $gt: now } },
       { $set: { consumedAt: now } },
-      { session, new: true },
+      { session, returnDocument: 'after' },
     ).lean();
     if (consumed) return consumed;
 

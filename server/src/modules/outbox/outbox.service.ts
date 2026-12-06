@@ -96,7 +96,7 @@ export class OutboxService {
           $set: { status: 'processing', lockedUntil: new Date(now.getTime() + LOCK_MS) },
           $inc: { attempts: 1 },
         },
-        { new: true, sort: { nextAttemptAt: 1 } },
+        { returnDocument: 'after', sort: { nextAttemptAt: 1 } },
       ).lean();
       if (!message) break;
       const handler = this.handlers.get(message.type);

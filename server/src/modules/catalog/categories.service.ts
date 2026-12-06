@@ -403,7 +403,7 @@ export class CategoriesService {
           updatedBy: actorId,
         },
       },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean();
     if (!doc) throw notFound();
     await this.audit.record({

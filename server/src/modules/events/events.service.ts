@@ -431,7 +431,7 @@ export class EventsService {
     const updated = await EventModel.findOneAndUpdate(
       filter,
       { $set: set, $inc: { revision: 1 } },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean();
     if (!updated) {
       throw new AppError({

@@ -320,7 +320,7 @@ export class RefundsService {
           approvedAt: new Date(),
         },
       },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean();
     if (!updated)
       throw AppError.conflict(
@@ -602,7 +602,7 @@ export class RefundsService {
     const refund = (await RefundModel.findOneAndUpdate(
       { _id: new Types.ObjectId(refundId), status: 'approved', providerRefundId: null },
       { $set: { status: 'processing', lastAttemptAt: now }, $inc: { attempts: 1 } },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean()) as LeanRefund | null;
     if (!refund) return null; // not approved, or someone else is processing it
     try {
@@ -979,7 +979,7 @@ export class RefundsService {
     const booking = await BookingModel.findOneAndUpdate(
       { _id: bookingId, inventoryReleased: false },
       { $set: { inventoryReleased: true } },
-      { session, new: true },
+      { session, returnDocument: 'after' },
     ).lean();
     if (!booking) return;
     for (const item of booking.items) {

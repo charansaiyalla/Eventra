@@ -305,7 +305,7 @@ export class AuthService {
     const updated = await UserModel.findOneAndUpdate(
       { _id: user._id },
       { $inc: { 'security.failedLoginCount': 1 } },
-      { new: true, projection: { security: 1 } },
+      { returnDocument: 'after', projection: { security: 1 } },
     ).lean();
     const failures = updated?.security?.failedLoginCount ?? 0;
     if (failures >= maxFailedAttempts) {
@@ -570,7 +570,7 @@ export class AuthService {
             emailVerifiedAt: new Date(),
           },
         },
-        { session, new: true },
+        { session, returnDocument: 'after' },
       ).lean();
       if (!updated) throw invalidTokenError();
       await this.sessions.revokeAll(updated._id, 'password_reset', { session });

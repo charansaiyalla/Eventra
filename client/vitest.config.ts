@@ -14,6 +14,15 @@ export default mergeConfig(
       // UI tests type into real inputs; under parallel load (pnpm check runs
       // server and client suites together) 5 s is too tight.
       testTimeout: 20_000,
+      coverage: {
+        provider: 'v8',
+        include: ['src/**/*.{ts,tsx}'],
+        exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/main.tsx', 'src/**/*.d.ts'],
+        reporter: ['text-summary', 'json-summary', 'html'],
+        reportsDirectory: 'coverage',
+        // Ratchet: just under the measured baseline (see docs/testing.md); raise as coverage grows.
+        thresholds: { statements: 60, branches: 55, functions: 50, lines: 60 },
+      },
     },
   }),
 );

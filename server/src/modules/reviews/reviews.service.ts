@@ -219,7 +219,7 @@ export class ReviewsService {
           reportCount: 0,
         },
       },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean();
     if (!review) throw reviewNotFound();
     await ReviewReportModel.deleteMany({ reviewId: review._id });
@@ -367,7 +367,7 @@ export class ReviewsService {
           moderationNote: note,
         },
       },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean();
     if (!review) {
       if (!(await ReviewModel.exists({ _id: reviewId }))) throw reviewNotFound();

@@ -46,3 +46,7 @@ yarn.lock
 
 # Locally generated test credentials
 .dev-credentials.txt
+
+# Playwright
+test-results/
+playwright-report/
