@@ -45,6 +45,13 @@ export class ReviewsService {
     private readonly audit: AuditService,
   ) {}
 
+  private writeGuard: () => Promise<void> = () => Promise.resolve();
+
+  /** Feature flag (Module 24): reviews can be switched off platform-wide. */
+  setWriteGuard(guard: () => Promise<void>): void {
+    this.writeGuard = guard;
+  }
+
   /** Platform settings (Module 24) decide pre- or post-moderation. */
   setModerationMode(provider: () => Promise<ReviewModerationMode>): void {
     this.moderationMode = provider;
@@ -156,6 +163,7 @@ export class ReviewsService {
   }
 
   async create(userId: string, slug: string, input: ReviewInput, context: RequestContext) {
+    await this.writeGuard();
     const event = await this.publicEvent(slug);
     if (!(await this.attended(userId, event._id))) {
       throw new AppError({

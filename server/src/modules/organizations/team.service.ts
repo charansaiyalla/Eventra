@@ -417,12 +417,20 @@ export class TeamService {
     });
   }
 
+  private inviteGuard: (organizationId: string) => Promise<void> = () => Promise.resolve();
+
+  /** Plan limits (Module 24): team size. */
+  setInviteGuard(guard: (organizationId: string) => Promise<void>): void {
+    this.inviteGuard = guard;
+  }
+
   async invite(
     ctx: OrganizationContext,
     actorId: string,
     input: { email: string; roleId: string },
     context: RequestContext,
   ): Promise<InvitationSummary> {
+    await this.inviteGuard(ctx.organizationId);
     const email = normalizeEmail(input.email);
     const role = await this.loadOrgRole(ctx.organizationId, input.roleId);
     assertAssignable(ctx, role);

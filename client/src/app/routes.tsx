@@ -578,7 +578,66 @@ const adminRoutes: RouteObject[] = [
   {
     index: true,
     handle: handle({ title: 'Super Admin', breadcrumb: 'Admin' }),
-    lazy: async () => ({ Component: (await import('@/features/shell/area-pages')).AdminHomePage }),
+    lazy: async () => ({
+      Component: (await import('@/features/admin/pages/AdminDashboardPage')).AdminDashboardPage,
+    }),
+  },
+  {
+    path: 'users',
+    handle: handle({ title: 'Users', breadcrumb: 'Users' }),
+    lazy: async () => ({
+      Component: (await import('@/features/admin/pages/AdminUsersPage')).AdminUsersPage,
+    }),
+  },
+  {
+    path: 'organizations',
+    handle: handle({ title: 'Organizations', breadcrumb: 'Organizations' }),
+    lazy: async () => ({
+      Component: (await import('@/features/admin/pages/AdminOrganizationsPage'))
+        .AdminOrganizationsPage,
+    }),
+  },
+  {
+    path: 'moderation',
+    handle: handle({ title: 'Event moderation', breadcrumb: 'Moderation' }),
+    lazy: async () => ({
+      Component: (await import('@/features/admin/pages/AdminModerationPage')).AdminModerationPage,
+    }),
+  },
+  {
+    path: 'reviews',
+    handle: handle({ title: 'Reviews', breadcrumb: 'Reviews' }),
+    lazy: async () => ({
+      Component: (await import('@/features/admin/pages/AdminReviewsPage')).AdminReviewsPage,
+    }),
+  },
+  {
+    path: 'oversight',
+    handle: handle({ title: 'Oversight', breadcrumb: 'Oversight' }),
+    lazy: async () => ({
+      Component: (await import('@/features/admin/pages/AdminOversightPage')).AdminOversightPage,
+    }),
+  },
+  {
+    path: 'plans',
+    handle: handle({ title: 'Plans', breadcrumb: 'Plans' }),
+    lazy: async () => ({
+      Component: (await import('@/features/admin/pages/AdminPlansPage')).AdminPlansPage,
+    }),
+  },
+  {
+    path: 'settings',
+    handle: handle({ title: 'Platform settings', breadcrumb: 'Settings' }),
+    lazy: async () => ({
+      Component: (await import('@/features/admin/pages/AdminSettingsPage')).AdminSettingsPage,
+    }),
+  },
+  {
+    path: 'audit-log',
+    handle: handle({ title: 'Audit log', breadcrumb: 'Audit log' }),
+    lazy: async () => ({
+      Component: (await import('@/features/admin/pages/AdminAuditLogPage')).AdminAuditLogPage,
+    }),
   },
   {
     path: 'categories',

@@ -111,6 +111,14 @@ function Actions({ event }: { event: OrganizerEvent }) {
     onError: (e) => toast.error(getErrorMessage(e)),
   });
 
+  const submitReview = useMutation({
+    mutationFn: () => eventsApi.submitReview(org.id, event.id),
+    onSuccess: () => {
+      toast.success('Submitted. Eventra will review your event.');
+      void readiness.refetch();
+    },
+    onError: (e) => toast.error(getErrorMessage(e)),
+  });
   const s = event.status;
   const ready = readiness.data?.ready ?? false;
 
@@ -174,6 +182,19 @@ function Actions({ event }: { event: OrganizerEvent }) {
         <Card className="mt-6">
           <CardContent className="grid gap-2 text-sm">
             <p className="font-medium">Complete these before publishing:</p>
+            {readiness.data.issues.some((i) => i.field === 'moderation') &&
+              can(org, 'event.publish') && (
+                <div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    loading={submitReview.isPending}
+                    onClick={() => submitReview.mutate()}
+                  >
+                    Submit for review
+                  </Button>
+                </div>
+              )}
             <ul className="grid gap-1">
               {readiness.data.issues.map((issue) => (
                 <li key={issue.field + issue.message}>

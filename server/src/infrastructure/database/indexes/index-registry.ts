@@ -7,6 +7,9 @@ import {
   CouponModel,
   CouponRedemptionModel,
 } from '../../../modules/coupons/coupon.model.js';
+import { EventReportModel } from '../../../modules/admin/event-moderation.js';
+import { PlanModel, SubscriptionModel } from '../../../modules/admin/plans.js';
+import { PlatformSettingsModel } from '../../../modules/admin/platform-settings.js';
 import {
   EventDailyStatModel,
   EventVisitorDayModel,
@@ -81,4 +84,8 @@ export const indexedModels: readonly IndexedModel[] = [
   CampaignModel,
   CampaignRecipientModel,
   MarketingUnsubscribeModel,
+  PlatformSettingsModel,
+  PlanModel,
+  SubscriptionModel,
+  EventReportModel,
 ];

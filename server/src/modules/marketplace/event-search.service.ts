@@ -91,6 +91,7 @@ export class EventSearchService {
     const event = (await EventModel.findOne({
       slug,
       status: { $in: ['published', 'cancelled'] },
+      'moderation.suspendedAt': null,
     }).lean()) as LeanEvent | null;
     if (!event || !event.startsAt || !event.endsAt || !event.location) throw eventNotFound();
     const org = await OrganizationModel.findOne({

@@ -217,10 +217,14 @@ export class ReservationsService {
         }
         // The event must still be on sale at commit time (e.g. not cancelled meanwhile).
         const current = await EventModel.findById(event._id)
-          .select('status endsAt salesEndAt')
+          .select('status endsAt salesEndAt moderation.suspendedAt')
           .session(session)
           .lean();
-        if (current?.status !== 'published' || (current.endsAt && current.endsAt <= now)) {
+        if (
+          current?.status !== 'published' ||
+          (current.endsAt && current.endsAt <= now) ||
+          current.moderation?.suspendedAt
+        ) {
           throw new AppError({
             statusCode: 409,
             code: 'EVENT_NOT_ON_SALE',

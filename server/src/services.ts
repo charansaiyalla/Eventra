@@ -11,6 +11,7 @@ import type { MaintenanceTask } from './jobs/maintenance.js';
 import { logger as defaultLogger } from './infrastructure/logging/logger.js';
 import { MediaService } from './infrastructure/media/cloudinary.js';
 import { HttpRazorpayGateway, type PaymentGateway } from './infrastructure/payments/razorpay.js';
+import { AppError } from './utils/app-error.js';
 import { createAuthenticate } from './middleware/authenticate.middleware.js';
 import { AuditService } from './modules/audit/audit.service.js';
 import { AuthService } from './modules/auth/auth.service.js';
@@ -20,6 +21,10 @@ import { EventsService } from './modules/events/events.service.js';
 import { MediaCleanupService } from './modules/media/media-cleanup.service.js';
 import { BookingsService } from './modules/bookings/bookings.service.js';
 import { CouponsService } from './modules/coupons/coupons.service.js';
+import { AdminService } from './modules/admin/admin.service.js';
+import { EventModerationService } from './modules/admin/event-moderation.js';
+import { PlansService } from './modules/admin/plans.js';
+import { PlatformSettingsService } from './modules/admin/platform-settings.js';
 import { AnalyticsService } from './modules/analytics/analytics.service.js';
 import { MarketingService } from './modules/marketing/marketing.service.js';
 import { NotificationsService } from './modules/notifications/notifications.service.js';
@@ -97,6 +102,10 @@ export interface Services {
   analytics: AnalyticsService;
   marketing: MarketingService;
   reports: ReportsService;
+  platformSettings: PlatformSettingsService;
+  plans: PlansService;
+  eventModeration: EventModerationService;
+  admin: AdminService;
   /** Periodic sweeps contributed by feature modules (see jobs/maintenance.ts). */
   maintenanceTasks: MaintenanceTask[];
   /** Extra BullMQ workers contributed by feature modules (created in the worker process). */
@@ -243,6 +252,37 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
     config.auth.tokenHashSecret,
   );
   const reports = new ReportsService(marketing);
+
+  // --- Super admin & platform management (Module 24) ---
+  const platformSettings = new PlatformSettingsService(audit);
+  const plans = new PlansService(audit);
+  const eventModeration = new EventModerationService(platformSettings, plans, audit, events);
+  const admin = new AdminService(analytics, organizations, plans, sessions, audit);
+  auth.setRegistrationGuard(async () => {
+    if (!(await platformSettings.get()).registrationOpen) {
+      throw new AppError({
+        statusCode: 403,
+        code: 'REGISTRATION_CLOSED',
+        message: 'New sign-ups are paused right now. Please try again later.',
+      });
+    }
+  });
+  team.setInviteGuard((organizationId) =>
+    plans.assertWithinLimit(organizationId, 'maxTeamMembers'),
+  );
+  marketing.setSendGuard(async (organizationId) => {
+    await platformSettings.assertFeature('campaigns', 'Email campaigns');
+    await plans.assertWithinLimit(organizationId, 'maxCampaignsPerMonth');
+  });
+  reviews.setWriteGuard(() => platformSettings.assertFeature('reviews', 'Reviews'));
+  reviews.setModerationMode(async () => (await platformSettings.get()).reviewModeration);
+  analytics.setEnabled(() => platformSettings.feature('analyticsTracking'));
+  maintenanceTasks.push({
+    // Ends trials and flags lapsed periods (no automatic charging exists).
+    name: 'subscription-sweep',
+    intervalMs: 60 * 60_000,
+    run: (now) => plans.sweep(now),
+  });
   if (config.tickets.derivedSecret && !config.isProduction) {
     logger.warn('TICKET_QR_SECRET is not set: QR credentials use a development-only derived key');
   }
@@ -327,6 +367,10 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
     analytics,
     marketing,
     reports,
+    platformSettings,
+    plans,
+    eventModeration,
+    admin,
     maintenanceTasks,
     workers: [
       (redis, workerLogger) =>

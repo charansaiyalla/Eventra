@@ -70,7 +70,13 @@ function endOfDay(value: string): Date {
 
 /** Only these events are ever visible publicly. */
 export function publicEligibility(now: Date): Record<string, unknown> {
-  return { status: 'published', visibility: 'public', endsAt: { $gt: now } };
+  return {
+    status: 'published',
+    visibility: 'public',
+    endsAt: { $gt: now },
+    // Suspended by platform moderation: hidden from every public surface.
+    'moderation.suspendedAt': null,
+  };
 }
 
 export interface ResolvedRefs {

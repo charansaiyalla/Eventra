@@ -90,9 +90,14 @@ describe('discovery query builder', () => {
   const build = (query: Record<string, unknown>, refs = {}) =>
     buildDiscoveryQuery(discoveryQuerySchema.parse(query), refs, NOW);
 
-  it('always restricts to published, public, not-yet-ended events', () => {
+  it('always restricts to published, public, unsuspended, not-yet-ended events', () => {
     const { filter, sort, limit, skip } = build({});
-    expect(filter).toEqual({ status: 'published', visibility: 'public', endsAt: { $gt: NOW } });
+    expect(filter).toEqual({
+      status: 'published',
+      visibility: 'public',
+      endsAt: { $gt: NOW },
+      'moderation.suspendedAt': null,
+    });
     expect(sort).toEqual({ startsAt: 1, _id: 1 });
     expect({ limit, skip }).toEqual({ limit: 12, skip: 0 });
   });

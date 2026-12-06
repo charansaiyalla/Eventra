@@ -10,6 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { MaintenanceBanner } from '@/features/admin/MaintenanceBanner';
 import { UserMenu } from '@/features/auth/components/UserMenu';
 import { NotificationBell } from '@/features/engagement/NotificationBell';
 import { ApiStatusIndicator } from '@/features/system/ApiStatusIndicator';
@@ -30,6 +31,7 @@ export function PublicLayout() {
 
   return (
     <div className="flex min-h-dvh flex-col">
+      <MaintenanceBanner />
       <a
         href="#main"
         className="sr-only z-50 rounded-control bg-accent px-3 py-2 text-accent-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4"

@@ -29,6 +29,9 @@ export interface EventListParams {
 const base = (orgId: string) => `/organizations/${orgId}/events`;
 
 export const eventsApi = {
+  /** Ask Eventra to review the event (when pre-publish moderation is on). */
+  submitReview: (orgId: string, eventId: string) =>
+    api.post<{ reviewStatus: string }>(`/organizations/${orgId}/events/${eventId}/submit-review`),
   list: async (orgId: string, params: EventListParams, signal?: AbortSignal) => {
     const body = await requestEnvelope<OrganizerEventSummary[]>({
       method: 'GET',

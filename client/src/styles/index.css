@@ -109,6 +109,11 @@
 /* Spacing: Tailwind's 4px scale. Conventions: 4/8/12 inside controls, 16/24
  * between related elements, 48/64/96 between page sections. */
 
+/* Super Admin area: distinct accent so platform-wide powers are never mistaken for organizer tools. */
+.admin-theme {
+  --color-accent: #a78bfa;
+}
+
 @layer base {
   :root {
     color-scheme: dark;

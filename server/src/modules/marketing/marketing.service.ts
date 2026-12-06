@@ -63,6 +63,13 @@ export class MarketingService {
     );
   }
 
+  private sendGuard: (organizationId: string) => Promise<void> = () => Promise.resolve();
+
+  /** Feature flag + plan limit checks (Module 24). */
+  setSendGuard(guard: (organizationId: string) => Promise<void>): void {
+    this.sendGuard = guard;
+  }
+
   // --- Coupons ---------------------------------------------------------------------------
 
   async couponPerformance(org: OrganizationContext): Promise<CouponPerformance[]> {
@@ -364,6 +371,7 @@ export class MarketingService {
     now = new Date(),
   ): Promise<Campaign> {
     const campaign = await this.load(org, id);
+    await this.sendGuard(org.organizationId);
     if (campaign.status !== 'draft')
       throw AppError.conflict('This campaign was already sent', 'CAMPAIGN_NOT_DRAFT');
     const recent = await CampaignModel.countDocuments({

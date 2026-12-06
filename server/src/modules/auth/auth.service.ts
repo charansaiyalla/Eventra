@@ -58,6 +58,13 @@ export class AuthService {
     return url.toString();
   }
 
+  private registrationGuard: () => Promise<void> = () => Promise.resolve();
+
+  /** Platform settings can close sign-ups (Module 24). Existing accounts still sign in. */
+  setRegistrationGuard(guard: () => Promise<void>): void {
+    this.registrationGuard = guard;
+  }
+
   async serializeUser(userId: Types.ObjectId | string): Promise<AuthUser> {
     const user = await UserModel.findById(userId).select('+passwordHash +googleId').lean();
     if (!user)
@@ -80,6 +87,7 @@ export class AuthService {
     input: { name: string; email: string; password: string },
     context: RequestContext,
   ): Promise<void> {
+    await this.registrationGuard();
     const email = normalizeEmail(input.email);
     // Hash before looking anything up: equal timing for new and existing emails.
     const passwordHash = await hashPassword(input.password);
@@ -425,6 +433,7 @@ export class AuthService {
     subject: string,
     context: RequestContext,
   ): Promise<UserDocument> {
+    await this.registrationGuard();
     try {
       return await runInTransaction(async (session) => {
         const [user] = await UserModel.create(

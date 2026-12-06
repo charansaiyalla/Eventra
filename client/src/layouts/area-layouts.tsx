@@ -1,5 +1,8 @@
 import {
   Bell,
+  CreditCard,
+  ScrollText,
+  Star,
   Building2,
   ChartColumn,
   FileSpreadsheet,
@@ -25,6 +28,7 @@ import {
 
 import type { Permission } from '@eventra/shared';
 
+import { usePlatformStatus } from '@/features/admin/api';
 import { UserMenu } from '@/features/auth/components/UserMenu';
 import { NotificationBell } from '@/features/engagement/NotificationBell';
 import { useOrganization } from '@/features/organizations/api';
@@ -107,16 +111,46 @@ function organizerNav(
 
 const adminNav: NavSection[] = [
   {
+    title: 'Platform',
     items: [
       { label: 'Overview', to: '/admin', icon: LayoutDashboard, end: true },
+      { label: 'Users', to: '/admin/users', icon: Users },
+      { label: 'Organizations', to: '/admin/organizations', icon: Building2 },
+      { label: 'Event moderation', to: '/admin/moderation', icon: ShieldCheck },
+      { label: 'Reviews', to: '/admin/reviews', icon: Star },
       { label: 'Categories', to: '/admin/categories', icon: Shapes },
+    ],
+  },
+  {
+    title: 'Operations',
+    items: [
+      { label: 'Oversight', to: '/admin/oversight', icon: ReceiptText },
+      { label: 'Plans', to: '/admin/plans', icon: CreditCard },
+      { label: 'Settings', to: '/admin/settings', icon: Settings },
+      { label: 'Audit log', to: '/admin/audit-log', icon: ScrollText },
     ],
   },
 ];
 
+/** Compact maintenance notice for the app areas (the public site shows a full banner). */
+function MaintenanceIndicator() {
+  const { data } = usePlatformStatus();
+  if (!data?.maintenanceMode) return null;
+  return (
+    <span
+      role="status"
+      title={data.maintenanceMessage ?? undefined}
+      className="rounded-full bg-warning/15 px-2.5 py-1 text-xs font-medium text-warning"
+    >
+      Maintenance: changes paused
+    </span>
+  );
+}
+
 function HeaderActions() {
   return (
     <>
+      <MaintenanceIndicator />
       <NotificationBell />
       <UserMenu />
     </>
@@ -140,6 +174,23 @@ export function OrganizerLayout() {
   );
 }
 
+/**
+ * The admin area is visually distinct (violet accent + a persistent banner)
+ * so staff always know they are acting with platform-wide powers.
+ */
 export function AdminLayout() {
-  return <AppShell area="Super Admin" sections={adminNav} headerActions={<HeaderActions />} />;
+  return (
+    <div className="admin-theme contents">
+      <AppShell
+        area="Super Admin"
+        sections={adminNav}
+        headerActions={<HeaderActions />}
+        sidebarTop={
+          <p className="rounded-control border border-accent/40 bg-accent/10 px-3 py-2 text-xs font-medium text-accent">
+            Platform controls · actions are audited
+          </p>
+        }
+      />
+    </div>
+  );
 }

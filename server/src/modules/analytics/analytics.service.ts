@@ -34,7 +34,14 @@ function dayKeys(from: Date, to: Date): string[] {
  * skipped entirely for browsers sending Do-Not-Track or Global Privacy Control.
  */
 export class AnalyticsService {
+  private enabled: () => Promise<boolean> = () => Promise.resolve(true);
+
   constructor(private readonly secret: string) {}
+
+  /** Feature flag (Module 24): tracking can be switched off platform-wide. */
+  setEnabled(check: () => Promise<boolean>): void {
+    this.enabled = check;
+  }
 
   private visitorHash(day: string, visitorKey: string): string {
     return createHmac('sha256', this.secret)
@@ -49,6 +56,7 @@ export class AnalyticsService {
     visitorKey: string,
     now = new Date(),
   ): Promise<{ counted: boolean }> {
+    if (!(await this.enabled())) return { counted: false };
     const event = await EventModel.findOne({ slug, status: 'published' })
       .select('_id organizationId')
       .lean();

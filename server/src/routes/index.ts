@@ -1,4 +1,10 @@
 import {
+  createAdminRouter,
+  createOrganizerPlatformRouter,
+  createPlatformRouter,
+} from '../modules/admin/admin.routes.js';
+import { createMaintenanceGuard } from '../modules/admin/platform-settings.js';
+import {
   createAnalyticsRouter,
   createOrganizerAnalyticsRouter,
 } from '../modules/analytics/analytics.routes.js';
@@ -76,6 +82,8 @@ interface ApiRouterDeps {
  */
 export function createApiRouter({ config, lifecycle, services }: ApiRouterDeps): Router {
   const router = Router();
+  // Maintenance mode (Module 24) refuses writes before any feature router runs.
+  router.use(createMaintenanceGuard(services.platformSettings, config.apiPrefix));
 
   // Probes come first: never rate limited, and still answer during shutdown
   // (/ready then reports not_ready so traffic drains away).
@@ -160,6 +168,29 @@ export function createApiRouter({ config, lifecycle, services }: ApiRouterDeps):
     createEventsRouter({ events: services.events }),
   );
   router.use('/organizations/:organizationId', services.authenticate, createTeamRouter(teamDeps));
+  router.use(
+    createPlatformRouter({
+      settings: services.platformSettings,
+      moderation: services.eventModeration,
+      authenticate: services.authenticate,
+      rateLimitsEnabled: config.auth.rateLimitsEnabled,
+    }),
+  );
+  router.use(
+    '/organizations/:organizationId',
+    services.authenticate,
+    createOrganizerPlatformRouter({ moderation: services.eventModeration, plans: services.plans }),
+  );
+  router.use(
+    '/admin',
+    createAdminRouter({
+      admin: services.admin,
+      moderation: services.eventModeration,
+      plans: services.plans,
+      settings: services.platformSettings,
+      authenticate: services.authenticate,
+    }),
+  );
   // Before the public events router: owns /events/:slug/reviews and /events/:slug/views.
   router.use(
     createReviewsRouter({

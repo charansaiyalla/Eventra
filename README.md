@@ -54,6 +54,8 @@ infra config), `.github/` (CI workflows).
   [docs/studio-finance.md](docs/studio-finance.md)
 - Analytics, reviews, notifications, marketing campaigns and reports:
   [docs/engagement.md](docs/engagement.md)
+- Super Admin: users, organizations, moderation, oversight, plans, settings, audit:
+  [docs/super-admin.md](docs/super-admin.md)
 
 ## Prerequisites
 

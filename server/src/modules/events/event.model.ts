@@ -1,4 +1,4 @@
-import { EVENT_STATUSES, EVENT_VISIBILITIES } from '@eventra/shared';
+import { EVENT_REVIEW_STATUSES, EVENT_STATUSES, EVENT_VISIBILITIES } from '@eventra/shared';
 import { model, Schema, type InferSchemaType } from 'mongoose';
 
 import { baseSchemaOptions } from '../../infrastructure/database/mongoose.config.js';
@@ -97,6 +97,23 @@ const eventSchema = new Schema(
     visibility: { type: String, enum: EVENT_VISIBILITIES, default: 'public' },
     status: { type: String, enum: EVENT_STATUSES, default: 'draft', required: true },
     isFeatured: { type: Boolean, default: false },
+    /** Platform moderation (super admins). A suspended event is hidden everywhere public and can't sell. */
+    moderation: {
+      type: new Schema(
+        {
+          reviewStatus: { type: String, enum: EVENT_REVIEW_STATUSES, default: 'not_required' },
+          reviewNote: { type: String, default: null, maxlength: 500 },
+          reviewedAt: { type: Date, default: null },
+          reviewedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+          submittedAt: { type: Date, default: null },
+          suspendedAt: { type: Date, default: null },
+          suspensionReason: { type: String, default: null, maxlength: 500 },
+          reportCount: { type: Number, default: 0, min: 0 },
+        },
+        { _id: false },
+      ),
+      default: () => ({}),
+    },
     pricing: { type: pricingSchema, default: () => ({}) },
     /** Engagement counters for "trending" (maintained with $inc by wishlist and bookings). */
     stats: {

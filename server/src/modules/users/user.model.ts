@@ -20,6 +20,9 @@ const userSchema = new Schema(
     googleId: { type: String, default: undefined, select: false },
     status: { type: String, enum: USER_STATUSES, default: 'active', required: true },
     platformRole: { type: String, enum: PLATFORM_ROLES, default: 'user', required: true },
+    /** Set by a super admin when suspending the account (cleared on reactivation). */
+    suspendedAt: { type: Date, default: null },
+    suspensionReason: { type: String, default: null, maxlength: 500 },
     // --- Profile (Module 06) ---------------------------------------------------
     /** E.164 phone number, e.g. +919876543210. */
     phone: { type: String, default: null, trim: true, match: /^\+[1-9]\d{6,14}$/ },
