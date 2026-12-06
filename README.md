@@ -50,6 +50,8 @@ infra config), `.github/` (CI workflows).
   [docs/digital-tickets.md](docs/digital-tickets.md)
 - QR check-in, scanner, attendee management:
   [docs/checkin.md](docs/checkin.md)
+- Organizer Studio, bookings management, finance and CSV export:
+  [docs/studio-finance.md](docs/studio-finance.md)
 
 ## Prerequisites
 

@@ -391,6 +391,76 @@ const organizerRoutes: RouteObject[] = [
         ],
       },
       {
+        path: 'dashboard',
+        ...orgPage(
+          async () => ({
+            Component: (await import('@/features/studio/pages/StudioDashboardPage'))
+              .StudioDashboardPage,
+          }),
+          'Dashboard',
+          'Dashboard',
+        ),
+      },
+      {
+        path: 'bookings',
+        handle: handle({ breadcrumb: 'Bookings' }),
+        children: [
+          {
+            index: true,
+            ...orgPage(
+              async () => ({
+                Component: (await import('@/features/studio/pages/StudioBookingsPage'))
+                  .StudioBookingsPage,
+              }),
+              'Bookings',
+            ),
+          },
+          {
+            path: ':bookingId',
+            ...orgPage(
+              async () => ({
+                Component: (await import('@/features/studio/pages/StudioBookingDetailPage'))
+                  .StudioBookingDetailPage,
+              }),
+              'Booking',
+              'Booking',
+            ),
+          },
+        ],
+      },
+      {
+        path: 'finance',
+        ...orgPage(
+          async () => ({
+            Component: (await import('@/features/studio/pages/FinancePage')).FinancePage,
+          }),
+          'Finance',
+          'Finance',
+        ),
+      },
+      {
+        path: 'check-in',
+        ...orgPage(
+          async () => ({
+            Component: (await import('@/features/studio/pages/CheckinOverviewPage'))
+              .CheckinStudioPage,
+          }),
+          'Check-in',
+          'Check-in',
+        ),
+      },
+      {
+        path: 'attendees',
+        ...orgPage(
+          async () => ({
+            Component: (await import('@/features/studio/pages/CheckinOverviewPage'))
+              .AttendeesStudioPage,
+          }),
+          'Attendees',
+          'Attendees',
+        ),
+      },
+      {
         path: 'refunds',
         ...orgPage(
           async () => ({ Component: (await import('@/features/refunds/RefundsPage')).RefundsPage }),

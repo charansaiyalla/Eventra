@@ -18,4 +18,5 @@ export type * from './types/digital-ticket.js';
 export type * from './types/event.js';
 export type * from './types/organization.js';
 export type * from './types/reservation.js';
+export type * from './types/studio.js';
 export type * from './types/ticket.js';

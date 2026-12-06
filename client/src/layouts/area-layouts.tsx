@@ -2,11 +2,13 @@ import {
   Building2,
   CalendarDays,
   Heart,
+  IndianRupee,
   LayoutDashboard,
   MapPinned,
   ReceiptText,
   Plus,
   QrCode,
+  ScanLine,
   Settings,
   Shapes,
   ShieldCheck,
@@ -14,14 +16,18 @@ import {
   TicketPercent,
   User,
   Users,
+  UsersRound,
 } from 'lucide-react';
 
+import type { Permission } from '@eventra/shared';
+
 import { UserMenu } from '@/features/auth/components/UserMenu';
+import { useOrganization } from '@/features/organizations/api';
 import { OrganizationSwitcher } from '@/features/organizations/components/OrganizationSwitcher';
 import { useOrganizationStore } from '@/stores/organization-store';
 
 import { AppShell } from './AppShell';
-import type { NavSection } from './nav';
+import type { NavItem, NavSection } from './nav';
 
 /*
  * Area layouts. Navigation entries for features built in later modules are
@@ -41,8 +47,15 @@ const customerNav: NavSection[] = [
   },
 ];
 
-/** Organizer navigation follows the active organization (from the URL or the switcher). */
-function organizerNav(organizationId: string | null): NavSection[] {
+/**
+ * Organizer Studio navigation follows the active organization (from the URL or
+ * the switcher). Items are shown by granular permission, never by role name;
+ * the API enforces the same permissions regardless.
+ */
+function organizerNav(
+  organizationId: string | null,
+  permissions: readonly Permission[] | undefined,
+): NavSection[] {
   if (!organizationId) {
     return [
       {
@@ -54,19 +67,31 @@ function organizerNav(organizationId: string | null): NavSection[] {
     ];
   }
   const base = `/organizer/${organizationId}`;
+  const has = (p: Permission) => permissions?.includes(p) ?? false;
+  const pick = (items: (NavItem | false)[]) => items.filter((i): i is NavItem => i !== false);
   return [
     {
-      title: 'Organization',
-      items: [
-        { label: 'Overview', to: base, icon: Building2, end: true },
-        { label: 'Events', to: `${base}/events`, icon: CalendarDays },
-        { label: 'Venues', to: `${base}/venues`, icon: MapPinned },
-        { label: 'Coupons', to: `${base}/coupons`, icon: TicketPercent },
-        { label: 'Refunds', to: `${base}/refunds`, icon: ReceiptText },
-        { label: 'Team', to: `${base}/team`, icon: Users },
+      title: 'Studio',
+      items: pick([
+        { label: 'Dashboard', to: `${base}/dashboard`, icon: LayoutDashboard },
+        has('event.read') && { label: 'Events', to: `${base}/events`, icon: CalendarDays },
+        has('booking.read') && { label: 'Bookings', to: `${base}/bookings`, icon: Ticket },
+        has('checkin.read') && { label: 'Attendees', to: `${base}/attendees`, icon: Users },
+        has('checkin.read') && { label: 'Check-in', to: `${base}/check-in`, icon: ScanLine },
+        has('finance.read') && { label: 'Finance', to: `${base}/finance`, icon: IndianRupee },
+        has('team.read') && { label: 'Team', to: `${base}/team`, icon: UsersRound },
         { label: 'Settings', to: `${base}/settings`, icon: Settings },
+      ]),
+    },
+    {
+      title: 'Organization',
+      items: pick([
+        { label: 'Profile', to: base, icon: Building2, end: true },
+        has('event.read') && { label: 'Venues', to: `${base}/venues`, icon: MapPinned },
+        has('booking.read') && { label: 'Coupons', to: `${base}/coupons`, icon: TicketPercent },
+        has('finance.read') && { label: 'Refunds', to: `${base}/refunds`, icon: ReceiptText },
         { label: 'Verification', to: `${base}/verification`, icon: ShieldCheck },
-      ],
+      ]),
     },
   ];
 }
@@ -86,10 +111,11 @@ export function CustomerLayout() {
 
 export function OrganizerLayout() {
   const activeOrganizationId = useOrganizationStore((state) => state.activeOrganizationId);
+  const organization = useOrganization(activeOrganizationId ?? undefined);
   return (
     <AppShell
       area="Organizer"
-      sections={organizerNav(activeOrganizationId)}
+      sections={organizerNav(activeOrganizationId, organization.data?.membership.permissions)}
       sidebarTop={<OrganizationSwitcher />}
       headerActions={<UserMenu />}
     />

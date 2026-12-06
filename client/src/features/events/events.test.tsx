@@ -11,6 +11,7 @@ import { apiClient } from '@/lib/api/api-client';
 import { isoToZonedInput, zonedInputToIso } from '@/lib/zoned-time';
 import { useAuthStore } from '@/stores/auth-store';
 import { testEvent, testOrganization, testSession } from '@/test/fixtures';
+import { studioApi } from '@/features/studio/api';
 import { renderRoutes } from '@/test/render';
 
 import { eventsApi } from './api';
@@ -23,6 +24,14 @@ function mockOrg(permissions: Permission[] = ALL_PERMISSIONS) {
 
 beforeEach(() => {
   useAuthStore.getState().setSession(testSession());
+  vi.spyOn(studioApi, 'eventSummary').mockResolvedValue({
+    eventId: 'e1',
+    ticketTypes: [],
+    bookings: { confirmed: 0, pending: 0, cancelled: 0, refunded: 0, other: 0 },
+    ticketsIssued: 0,
+    checkedIn: 0,
+    revenue: null,
+  });
   vi.spyOn(accountApi, 'capabilities').mockResolvedValue({
     googleEnabled: false,
     avatarUploadsEnabled: false,

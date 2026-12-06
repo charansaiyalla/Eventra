@@ -103,6 +103,8 @@ const envSchema = z
     RESERVATION_TTL_MINUTES: withDefault(z.coerce.number().int().min(2).max(30), 10),
     /** Tax added at checkout, in basis points (1800 = 18%). 0 = prices are tax-inclusive. */
     BOOKING_TAX_BPS: withDefault(z.coerce.number().int().min(0).max(5000), 0),
+    /** Optional platform commission (basis points) shown in organizer finance. Unset = not reported. */
+    PLATFORM_FEE_BPS: optional(z.coerce.number().int().min(0).max(5000)),
 
     // --- Digital tickets ------------------------------------------------------
     /** HMAC key that derives QR ticket credentials. Required in production; never rotate casually (tickets stop scanning). */

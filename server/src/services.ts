@@ -20,6 +20,8 @@ import { EventsService } from './modules/events/events.service.js';
 import { MediaCleanupService } from './modules/media/media-cleanup.service.js';
 import { BookingsService } from './modules/bookings/bookings.service.js';
 import { CouponsService } from './modules/coupons/coupons.service.js';
+import { FinanceService } from './modules/studio/finance.service.js';
+import { StudioService } from './modules/studio/studio.service.js';
 import { CheckinService } from './modules/checkin/checkin.service.js';
 import { IssuedTicketsService } from './modules/digital-tickets/issued-tickets.service.js';
 import { DashboardService } from './modules/customers/dashboard.service.js';
@@ -83,6 +85,8 @@ export interface Services {
   refunds: RefundsService;
   issuedTickets: IssuedTicketsService;
   checkin: CheckinService;
+  studio: StudioService;
+  finance: FinanceService;
   /** Periodic sweeps contributed by feature modules (see jobs/maintenance.ts). */
   maintenanceTasks: MaintenanceTask[];
   /** Extra BullMQ workers contributed by feature modules (created in the worker process). */
@@ -214,6 +218,8 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
     events,
   );
   const checkin = new CheckinService(audit);
+  const studio = new StudioService();
+  const finance = new FinanceService(config.finance);
   if (config.tickets.derivedSecret && !config.isProduction) {
     logger.warn('TICKET_QR_SECRET is not set: QR credentials use a development-only derived key');
   }
@@ -291,6 +297,8 @@ export function createServices(config: AppConfig, overrides: ServiceOverrides = 
     refunds,
     issuedTickets,
     checkin,
+    studio,
+    finance,
     maintenanceTasks,
     workers: [
       (redis, workerLogger) =>

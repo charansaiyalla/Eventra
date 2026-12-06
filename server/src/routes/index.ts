@@ -1,3 +1,4 @@
+import { createStudioRouter } from '../modules/studio/studio.routes.js';
 import { createCheckinRouter } from '../modules/checkin/checkin.routes.js';
 import {
   createMyTicketsRouter,
@@ -170,6 +171,15 @@ export function createApiRouter({ config, lifecycle, services }: ApiRouterDeps):
     '/organizations/:organizationId',
     services.authenticate,
     createOrganizerRefundsRouter({ refunds: services.refunds }),
+  );
+  router.use(
+    '/organizations/:organizationId',
+    services.authenticate,
+    createStudioRouter({
+      studio: services.studio,
+      finance: services.finance,
+      rateLimitsEnabled: config.auth.rateLimitsEnabled,
+    }),
   );
   // Before the bookings router: it owns /bookings/:id/tickets*.
   router.use(

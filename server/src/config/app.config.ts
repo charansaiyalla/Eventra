@@ -38,6 +38,8 @@ export interface AppConfig {
   /** Razorpay: payments are enabled only when key id and secret are configured. */
   payments: { razorpay?: { keyId: string; keySecret: string; webhookSecret?: string } };
   tickets: TicketsConfig;
+  /** Organizer finance reporting. Fees are reported only when configured. */
+  finance: { platformFeeBps: number | null };
 }
 
 export interface TicketsConfig {
@@ -132,6 +134,7 @@ export function buildAppConfig(source: Env): AppConfig {
           : undefined,
     },
     tickets: buildTicketsConfig(source),
+    finance: { platformFeeBps: source.PLATFORM_FEE_BPS ?? null },
     commerce: {
       reservationTtlMs: source.RESERVATION_TTL_MINUTES * 60_000,
       taxBps: source.BOOKING_TAX_BPS,
