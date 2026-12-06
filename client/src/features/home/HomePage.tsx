@@ -108,11 +108,7 @@ function HeroCollage({ events }: { events: PublicEventSummary[] }) {
             )}
           >
             {event ? (
-              <Link
-                to={`/events/${event.slug}`}
-                className="group absolute inset-0"
-                aria-label={event.title}
-              >
+              <Link to={`/events/${event.slug}`} className="group absolute inset-0">
                 {inner}
               </Link>
             ) : (

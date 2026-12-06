@@ -2,10 +2,16 @@ import type { ComponentProps } from 'react';
 
 import { cn } from '@/lib/utils';
 
-/** Scrolls horizontally on narrow screens instead of breaking the layout. */
+/**
+ * Scrolls horizontally on narrow screens instead of breaking the layout. The
+ * scroll container is focusable so keyboard users can scroll it (WCAG 2.1.1).
+ */
 export function Table({ className, ...props }: ComponentProps<'table'>) {
   return (
-    <div className="w-full overflow-x-auto rounded-card border border-border">
+    <div
+      tabIndex={0}
+      className="w-full overflow-x-auto rounded-card border border-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
       <table className={cn('w-full caption-bottom text-sm', className)} {...props} />
     </div>
   );

@@ -215,3 +215,31 @@ describe('curation', () => {
     expect(code(res)).toBe('EVENT_NOT_PUBLISHED');
   });
 });
+
+describe('sitemap', () => {
+  it('lists static pages, public events and public organizers only, on the client origin', async () => {
+    const visible = await publishedEvent({ title: 'Visible Show' });
+    const unlisted = await publishedEvent({ title: 'Unlisted Show', visibility: 'unlisted' });
+    const draft = data<OrganizerEvent>(
+      await request(h.app)
+        .post(`/api/v1/organizations/${org.id}/events`)
+        .set(bearer(owner))
+        .send({ title: 'Secret Draft' })
+        .expect(201),
+    );
+    const res = await request(h.app).get('/api/v1/seo/sitemap.xml').expect(200);
+    expect(res.headers['content-type']).toContain('application/xml');
+    const xml = res.text;
+    expect(xml.startsWith('<?xml')).toBe(true);
+    expect(xml).toContain(`<loc>${h.config.clientUrl}/</loc>`);
+    expect(xml).toContain(`/events/${visible.slug}</loc>`);
+    expect(xml).toContain(`/organizers/${org.slug}</loc>`);
+    expect(xml).not.toContain(unlisted.slug);
+    expect(xml).not.toContain(draft.slug);
+
+    await OrganizationModel.updateOne({ _id: org.id }, { $set: { status: 'suspended' } });
+    const after = (await request(h.app).get('/api/v1/seo/sitemap.xml').expect(200)).text;
+    expect(after).not.toContain(visible.slug);
+    expect(after).not.toContain(`/organizers/${org.slug}`);
+  });
+});

@@ -59,7 +59,7 @@ export function LoginPage() {
         description={
           <>
             New to Eventra?{' '}
-            <Link to="/register" className="text-foreground underline-offset-4 hover:underline">
+            <Link to="/register" className="text-foreground underline underline-offset-4">
               Create an account
             </Link>
           </>

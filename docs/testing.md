@@ -30,7 +30,7 @@ server.
   middleware.
 - **DB integration (25 files):** auth (registration, verification, login, refresh
   rotation/reuse, reset, Google), accounts, organizations, team invites, RBAC, categories,
-  events lifecycle, media/venues, ticket types, marketplace/search, wishlist,
+  events lifecycle, media/venues, ticket types, marketplace/search and sitemap, wishlist,
   reservations, bookings/coupons, payments/webhooks/reconciliation, refunds, digital
   tickets, check-in, studio/finance, engagement (notifications, reviews, analytics,
   marketing, reports), super admin, AI, hardening, Phase 5 and Phase 6–7 acceptance.
@@ -42,6 +42,9 @@ server.
   refund over balance, failed and delayed refunds, duplicate ticket issuance, 12 parallel
   QR scans, scan/manual/revoke race, cross-event and cross-organization QR, refunded and
   cancelled ticket scans, concurrent campaign sends, concurrent reviews.
+- **Accessibility/responsive (Playwright + axe-core):** `e2e/specs/4-accessibility.spec.ts`,
+  17 pages at 375/768/1280/1920 px — see `accessibility.md`.
+- **Query plans:** `server/tests/db/query-plans.test.ts` asserts the dashboard queries use indexes.
 - **E2E (Playwright, Chromium):** customer (sign in → search → event → wishlist →
   reserve → coupon → test payment → booking → ticket → QR → PDF → refund status →
   notifications), organizer (dashboard → draft event → ticket type → publish blocked by
@@ -65,16 +68,22 @@ and fail the run if coverage drops:
 - Client: statements 60 %, branches 55 %, functions 50 %, lines 60 % (baseline 63.1 / 58.0 /
   52.9 / 63.3).
 
-## Latest results (2026-12-06)
+## Latest results (2026-12-06, after Module 28)
 
-| Suite                                                                         | Result                                                     |
-| ----------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `pnpm check` (format, lint, typecheck, server app tests, client tests, build) | ✅ server 122, client 179                                  |
-| Server DB integration                                                         | ✅ 25 files (see `pnpm test:coverage`: 431 tests app+db)   |
-| E2E (3 journeys)                                                              | ✅ 3 passed (~47 s)                                        |
-| Dependency audit                                                              | ✅ no known vulnerabilities                                |
-| Load test                                                                     | ✅ 0 errors in all scenarios (see `performance-report.md`) |
-| Infrastructure (Redis) tests                                                  | ⚠️ not run locally (Docker unavailable); run in CI         |
+| Suite                                                                         | Result                                                                                              |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `pnpm check` (format, lint, typecheck, server app tests, client tests, build) | ✅ server 122, client 181                                                                           |
+| `pnpm test:coverage` (server app + DB integration, client)                    | ✅ server 436 tests / 45 files, client 181 / 26 files; gates met                                    |
+| Coverage                                                                      | server 85.9 / 73.1 / 87.2 / 88.8 %, client 63.8 / 58.6 / 53.3 / 64.0 % (stmts/branches/funcs/lines) |
+| E2E (3 journeys + 4 accessibility/responsive suites)                          | ✅ 7 passed (~2.7 min)                                                                              |
+| Accessibility (axe, WCAG 2.0–2.2 A/AA rules, 17 pages)                        | ✅ 0 violations after fixes (see `accessibility.md`)                                                |
+| Dependency audit                                                              | ✅ no known vulnerabilities                                                                         |
+| Load test                                                                     | ✅ 0 errors in all scenarios (see `performance-report.md`)                                          |
+| Infrastructure (Redis) tests                                                  | ⚠️ not run locally (Docker unavailable); run in CI                                                  |
+
+The E2E API (`server/tests/e2e/server.ts`) raises the global per-IP rate limit
+because all browser traffic in the suite comes from one address; production
+limits are unchanged and covered by unit/DB tests.
 
 ## Flaky-test policy
 

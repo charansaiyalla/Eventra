@@ -23,12 +23,13 @@ function Detail({
   value: string | null;
 }) {
   return (
-    <div className="flex items-start gap-3">
-      <Icon className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
-      <div className="grid gap-0.5">
-        <dt className="text-xs text-muted">{label}</dt>
-        <dd className="text-sm">{value ?? <span className="text-muted">Not added</span>}</dd>
-      </div>
+    // dt/dd sit directly in the div (valid <dl> grouping); the icon lives inside <dt>.
+    <div className="relative grid gap-0.5 pl-7">
+      <dt className="text-xs text-muted">
+        <Icon className="absolute left-0 top-0.5 size-4 text-muted" aria-hidden />
+        {label}
+      </dt>
+      <dd className="text-sm">{value ?? <span className="text-muted">Not added</span>}</dd>
     </div>
   );
 }

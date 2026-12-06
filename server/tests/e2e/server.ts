@@ -39,6 +39,9 @@ async function main(): Promise<void> {
     aiProvider: null,
     config: {
       clientUrl: CLIENT,
+      // Every browser request in the suite comes from one IP; the accessibility
+      // sweep alone loads ~70 pages a minute. Production limits are unchanged.
+      rateLimit: { windowMs: 60_000, max: 5_000 },
       media: { cloudinary: { cloudName: 'demo', apiKey: '1', apiSecret: 'x' } },
     },
     eventBody: {

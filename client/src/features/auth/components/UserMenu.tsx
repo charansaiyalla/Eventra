@@ -44,12 +44,12 @@ export function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          className="rounded-full transition-opacity hover:opacity-85"
-          aria-label={`Account menu for ${user.name}`}
-        >
-          <Avatar name={user.name} size="sm" />
+        <button type="button" className="rounded-full transition-opacity hover:opacity-85">
+          {/* Initials are decorative; the screen-reader text names the button. */}
+          <span aria-hidden="true">
+            <Avatar name={user.name} size="sm" />
+          </span>
+          <span className="sr-only">Account menu for {user.name}</span>
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">

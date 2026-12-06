@@ -1,6 +1,8 @@
 import { APP_NAME } from '@eventra/shared';
 import { useEffect } from 'react';
-import { useMatches } from 'react-router';
+import { useLocation, useMatches } from 'react-router';
+
+import { applySeo } from '@/lib/seo';
 
 import { isRouteHandle } from '@/types/route';
 
@@ -18,15 +20,30 @@ export function useBreadcrumbs(): Crumb[] {
   );
 }
 
-/** Keeps document.title in sync with the deepest route that declares a title. */
-export function useDocumentTitle(): void {
+/**
+ * Keeps document.title and the head metadata (description, canonical, robots)
+ * in sync with the matched routes. Layouts of private areas pass `noindex`.
+ */
+export function useDocumentTitle(options: { noindex?: boolean } = {}): void {
   const matches = useMatches();
-  const title = [...matches]
+  const { pathname } = useLocation();
+  const handles = [...matches]
     .reverse()
-    .map((match) => (isRouteHandle(match.handle) ? match.handle.title : undefined))
-    .find(Boolean);
+    .map((match) => (isRouteHandle(match.handle) ? match.handle : undefined))
+    .filter((h) => h !== undefined);
+  const title = handles.map((h) => h.title).find(Boolean);
+  const description = handles.map((h) => h.description).find(Boolean);
+  const noindex = Boolean(options.noindex) || handles.some((h) => h.noindex);
+  const pageManaged = handles.some((h) => h.seo === 'page');
 
   useEffect(() => {
+    // Pages that manage their own metadata set the title from their data.
+    if (pageManaged) return;
     document.title = title ? `${title} · ${APP_NAME}` : `${APP_NAME} · Discover live events`;
-  }, [title]);
+  }, [title, pageManaged]);
+
+  useEffect(() => {
+    if (pageManaged) return;
+    return applySeo({ description, noindex, canonicalPath: pathname });
+  }, [pageManaged, description, noindex, pathname, title]);
 }

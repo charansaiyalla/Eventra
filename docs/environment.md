@@ -52,10 +52,11 @@ Test-only (never in deployed environments): `TEST_MONGODB_URI`, `TEST_REDIS_URL`
 
 ## Client (public, Vercel)
 
-| Variable                | Purpose                                   |
-| ----------------------- | ----------------------------------------- |
-| `VITE_API_BASE_URL`     | e.g. `https://api.eventra.example/api/v1` |
-| `VITE_GOOGLE_CLIENT_ID` | Public Google client id (optional)        |
+| Variable                | Purpose                                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `VITE_API_BASE_URL`     | e.g. `https://api.eventra.example/api/v1`                                                                    |
+| `VITE_GOOGLE_CLIENT_ID` | Public Google client id (optional)                                                                           |
+| `VITE_SITE_URL`         | Canonical web origin for SEO tags (optional, e.g. `https://eventra.example`; defaults to the current origin) |
 
 Never put a secret in a `VITE_*` variable: everything is shipped to browsers.
 

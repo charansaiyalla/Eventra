@@ -9,10 +9,17 @@ import { useDocumentTitle } from '@/hooks/use-route-meta';
  * The panel is CSS art standing in for event photography until real imagery exists.
  */
 export function AuthLayout() {
-  useDocumentTitle();
+  // Sign-in, verification and reset pages carry tokens or nothing worth indexing.
+  useDocumentTitle({ noindex: true });
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-control bg-accent px-3 py-2 text-accent-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      >
+        Skip to content
+      </a>
       <aside className="relative hidden overflow-hidden border-r border-border lg:block">
         <div
           aria-hidden

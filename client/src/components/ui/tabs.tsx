@@ -20,6 +20,9 @@ export function TabsList({ className, ...props }: ComponentProps<typeof TabsPrim
 export function TabsTrigger({ className, ...props }: ComponentProps<typeof TabsPrimitive.Trigger>) {
   return (
     <TabsPrimitive.Trigger
+      // Radix points aria-controls at panels it hasn't mounted (inactive tabs,
+      // or tabs used as filters without panels), which is an invalid reference.
+      aria-controls={undefined}
       className={cn(
         '-mb-px whitespace-nowrap border-b-2 border-transparent px-3 pb-3 pt-1 text-sm font-medium text-muted transition-colors hover:text-foreground disabled:opacity-45 data-[state=active]:border-accent data-[state=active]:text-foreground',
         className,

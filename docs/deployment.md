@@ -112,7 +112,11 @@ See `environment.md`. Production startup validation fails safely on missing
 - `eventra.example` / `www` → Vercel (add domain in Vercel; create the records it shows).
 - `api.eventra.example` → Render (add custom domain; create the CNAME it shows).
 - HTTPS: automatic certificates on both.
-- Set `CLIENT_URL=https://eventra.example`; `VITE_API_BASE_URL=https://api.eventra.example/api/v1`.
+- Set `CLIENT_URL=https://eventra.example`; `VITE_API_BASE_URL=https://api.eventra.example/api/v1`;
+  `VITE_SITE_URL=https://eventra.example` (canonical URLs).
+- SEO: the build writes `robots.txt` with `Sitemap: <VITE_API_BASE_URL>/seo/sitemap.xml`
+  (only for an https API URL). Submit that sitemap in Google Search Console ⏳; the
+  sitemap lists `CLIENT_URL` pages.
 - Cookies: refresh cookie is host-only on the API host, `Secure`, `SameSite=Strict`
   (same site: `eventra.example` + `api.eventra.example`).
 - Google OAuth: authorized JavaScript origin `https://eventra.example`.

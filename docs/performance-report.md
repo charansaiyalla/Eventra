@@ -44,3 +44,52 @@ Notes:
 - Candidates for optimisation (Module 28): dashboards (aggregations), homepage feed.
 - Worker behaviour: background jobs ran in-process (no Redis); outbox dispatch, expiry and
   reconciliation are idempotent and covered by DB tests rather than load tests.
+
+## Module 28 optimisation
+
+### Changes
+
+- **Organizer dashboard** (`StudioService.dashboard`): the events, sales and revenue
+  sections now run concurrently instead of one after another; the two ticket
+  counters come from one grouped aggregation; the 30-day captured total is
+  derived from the daily buckets (one payment aggregation instead of two); the
+  inventory/check-in lookups are skipped when there are no upcoming events.
+- **Super admin dashboard / platform overview** (`AnalyticsService.platformSnapshot`):
+  one grouped query per collection instead of one query per number (users via
+  `$facet`, organizations and events via conditional sums, bookings count + ticket
+  sum together, captured total from the daily series); the moderation queue size
+  and pending verifications reuse those results. 20 queries per request → 10.
+- **Indexes** (applied by `db-indexes apply`): `bookings.org_confirmed`
+  `{organizationId, confirmedAt}`, `bookings.confirmed_recent` `{confirmedAt}`,
+  `payments.org_status_captured` `{organizationId, status, capturedAt}`,
+  `payments.needs_review` (partial, `needsReview: true`).
+  `server/tests/db/query-plans.test.ts` asserts with `explain()` that the dashboard
+  queries use them (IXSCAN, no COLLSCAN).
+- **No caching was added** to these endpoints: they include payment and refund
+  figures, which must not be served stale.
+- `PERF_ONLY` lets the load script run selected scenarios.
+
+### Before / after (same machine and dataset, 20 connections, 10 s)
+
+| Scenario                  | Before req/s | Before p50 / p97.5 ms | After req/s | After p50 / p97.5 ms |
+| ------------------------- | -----------: | --------------------: | ----------: | -------------------: |
+| GET organizer dashboard   |           44 |             424 / 588 |          48 |            390 / 583 |
+| GET super admin dashboard |           43 |             437 / 718 |          53 |            367 / 773 |
+| GET homepage feed         |          126 |             153 / 220 |         130 |            149 / 219 |
+
+Interpretation: on this tiny dataset the dashboards are bound by the number of
+round trips through the 20-connection pool on a shared CPU, so fewer queries help
+throughput modestly (admin +23 % req/s, organizer +9 %); tail latency varies by
+±10–15 % between runs on this workstation (the admin p97.5 rose within that noise).
+The new indexes matter as data grows (they replace scans of all of an
+organization's bookings/payments) and are verified by query plans, not by this
+benchmark. The homepage feed was already parallel and indexed; it was left
+unchanged (no stale-data caching).
+
+### Client bundle
+
+Routes are lazy-loaded; React, React Router and data libraries are split into
+long-lived vendor chunks. Production build (`pnpm --filter @eventra/client build`):
+the home page's initial JavaScript + CSS is about **232 KB gzip** (React 75 KB,
+app entry 32 KB, router 30 KB, data 31 KB, CSS 11 KB, the rest small shared
+chunks). The QR scanner library (jsQR, 141 KB raw) loads only on the scanner page.

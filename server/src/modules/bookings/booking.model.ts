@@ -81,6 +81,9 @@ bookingSchema.index({ reservationGroupId: 1 }, { unique: true, name: 'reservatio
 bookingSchema.index({ userId: 1, createdAt: -1 }, { name: 'user_recent' });
 bookingSchema.index({ eventId: 1, status: 1 }, { name: 'event_status' });
 bookingSchema.index({ organizationId: 1, createdAt: -1 }, { name: 'org_recent' });
+// Sales in the last N days (organizer dashboard, platform overview).
+bookingSchema.index({ organizationId: 1, confirmedAt: -1 }, { name: 'org_confirmed' });
+bookingSchema.index({ confirmedAt: -1 }, { name: 'confirmed_recent' });
 bookingSchema.index({ status: 1, expiresAt: 1 }, { name: 'status_expiry' });
 bookingSchema.index(
   { status: 1, ticketsIssuedAt: 1 },

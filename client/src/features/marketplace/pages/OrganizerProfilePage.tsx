@@ -4,6 +4,7 @@ import { useParams } from 'react-router';
 import { PageContainer } from '@/components/common/page';
 import { EmptyState, ErrorState, PageLoader } from '@/components/feedback/states';
 import { Avatar } from '@/components/ui/avatar';
+import { useSeo } from '@/lib/seo';
 
 import { useOrganizerProfile } from '../api';
 import { EventArtwork } from '../EventArtwork';
@@ -20,6 +21,24 @@ const SOCIAL_LABELS: Record<string, string> = {
 export function OrganizerProfilePage() {
   const { slug = '' } = useParams();
   const { data, isPending, error, refetch } = useOrganizerProfile(slug);
+  const profile = data?.organization;
+  useSeo({
+    title: profile ? `${profile.name} · Eventra` : 'Organizer · Eventra',
+    description: profile?.description?.slice(0, 300),
+    canonicalPath: `/organizers/${slug}`,
+    image: profile?.coverImageUrl ?? profile?.logoUrl,
+    // A missing or private profile is not a page worth indexing.
+    noindex: Boolean(error),
+    jsonLd: profile
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'Organization',
+          name: profile.name,
+          url: profile.website ?? undefined,
+          logo: profile.logoUrl ?? undefined,
+        }
+      : null,
+  });
 
   if (isPending) return <PageLoader label="Loading organizer" />;
   if (error) {

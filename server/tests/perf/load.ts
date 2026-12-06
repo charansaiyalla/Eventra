@@ -7,7 +7,8 @@
  *
  *   PERF_MONGODB_URI=mongodb://127.0.0.1:27028/?replicaSet=rs0 pnpm --filter @eventra/server perf
  *
- * Env: PERF_DURATION (s, default 10), PERF_CONNECTIONS (default 20).
+ * Env: PERF_DURATION (s, default 10), PERF_CONNECTIONS (default 20),
+ * PERF_ONLY (comma-separated substrings: run only matching scenarios).
  */
 import type { AddressInfo } from 'node:net';
 
@@ -169,8 +170,16 @@ async function main(): Promise<void> {
     },
   ];
 
+  const only = (process.env.PERF_ONLY ?? '')
+    .split(',')
+    .map((x) => x.trim().toLowerCase())
+    .filter(Boolean);
+  const selected = only.length
+    ? scenarios.filter((s) => only.some((o) => s.name.toLowerCase().includes(o)))
+    : scenarios;
+
   const rows: Row[] = [];
-  for (const s of scenarios) {
+  for (const s of selected) {
     const result = await autocannon({
       duration: DURATION,
       connections: CONNECTIONS,

@@ -129,7 +129,20 @@ export class StudioService {
   async dashboard(org: OrganizationContext, now = new Date()): Promise<StudioDashboard> {
     const orgId = new Types.ObjectId(org.organizationId);
     const since = new Date(now.getTime() - 30 * DAY);
+    // The three sections are independent: run them concurrently (each section
+    // keeps its own small number of indexed queries).
+    const [events, sales, revenue] = await Promise.all([
+      this.dashboardEvents(orgId, now),
+      org.permissions.has('booking.read') ? this.dashboardSales(orgId, since) : null,
+      org.permissions.has('finance.read') ? this.dashboardRevenue(orgId, since, now) : null,
+    ]);
+    return { events, sales, revenue };
+  }
 
+  private async dashboardEvents(
+    orgId: Types.ObjectId,
+    now: Date,
+  ): Promise<StudioDashboard['events']> {
     const [statusCounts, upcomingEvents] = await Promise.all([
       EventModel.aggregate<{ _id: EventStatus; n: number }>([
         { $match: { organizationId: orgId } },
@@ -152,94 +165,98 @@ export class StudioService {
     for (const row of statusCounts) counts[row._id] = row.n;
 
     const upcomingIds = upcomingEvents.map((e) => e._id);
-    const [inventory, checkins] = await Promise.all([
-      TicketTypeModel.aggregate<{ _id: Types.ObjectId; capacity: number; sold: number }>([
-        { $match: { eventId: { $in: upcomingIds }, status: { $ne: 'archived' } } },
+    const [inventory, checkins] = upcomingIds.length
+      ? await Promise.all([
+          TicketTypeModel.aggregate<{ _id: Types.ObjectId; capacity: number; sold: number }>([
+            { $match: { eventId: { $in: upcomingIds }, status: { $ne: 'archived' } } },
+            {
+              $group: {
+                _id: '$eventId',
+                capacity: { $sum: '$capacity' },
+                sold: { $sum: '$soldQuantity' },
+              },
+            },
+          ]),
+          IssuedTicketModel.aggregate<{ _id: Types.ObjectId; n: number }>([
+            { $match: { eventId: { $in: upcomingIds }, status: 'used' } },
+            { $group: { _id: '$eventId', n: { $sum: 1 } } },
+          ]),
+        ])
+      : [[], []];
+    const inv = new Map(inventory.map((i) => [i._id.toString(), i]));
+    const used = new Map(checkins.map((c) => [c._id.toString(), c.n]));
+    return {
+      counts,
+      upcoming: upcomingEvents.map((e) => ({
+        id: e._id.toString(),
+        title: e.title,
+        status: e.status,
+        startsAt: e.startsAt?.toISOString() ?? null,
+        timezone: e.timezone,
+        capacity: inv.get(e._id.toString())?.capacity ?? 0,
+        sold: inv.get(e._id.toString())?.sold ?? 0,
+        checkedIn: used.get(e._id.toString()) ?? 0,
+      })),
+    };
+  }
+
+  private async dashboardSales(
+    orgId: Types.ObjectId,
+    since: Date,
+  ): Promise<NonNullable<StudioDashboard['sales']>> {
+    const [recent, tickets, openRefunds, recentDocs] = await Promise.all([
+      BookingModel.countDocuments({ organizationId: orgId, confirmedAt: { $gte: since } }),
+      // One pass over the organization's tickets for both ticket counters.
+      IssuedTicketModel.aggregate<{ last30: number; allTime: number }>([
+        { $match: { organizationId: orgId } },
         {
           $group: {
-            _id: '$eventId',
-            capacity: { $sum: '$capacity' },
-            sold: { $sum: '$soldQuantity' },
+            _id: null,
+            last30: { $sum: { $cond: [{ $gte: ['$issuedAt', since] }, 1, 0] } },
+            allTime: { $sum: { $cond: [{ $in: ['$status', ['valid', 'used']] }, 1, 0] } },
           },
         },
       ]),
-      IssuedTicketModel.aggregate<{ _id: Types.ObjectId; n: number }>([
-        { $match: { eventId: { $in: upcomingIds }, status: 'used' } },
-        { $group: { _id: '$eventId', n: { $sum: 1 } } },
+      RefundModel.countDocuments({ organizationId: orgId, status: 'requested' }),
+      BookingModel.find({ organizationId: orgId }).sort({ createdAt: -1, _id: -1 }).limit(5).lean(),
+    ]);
+    return {
+      bookingsLast30Days: recent,
+      ticketsSoldLast30Days: tickets[0]?.last30 ?? 0,
+      ticketsSoldAllTime: tickets[0]?.allTime ?? 0,
+      pendingRefundRequests: openRefunds,
+      recentBookings: await this.rows(recentDocs),
+    };
+  }
+
+  private async dashboardRevenue(
+    orgId: Types.ObjectId,
+    since: Date,
+    now: Date,
+  ): Promise<NonNullable<StudioDashboard['revenue']>> {
+    const [daily, refunded] = await Promise.all([
+      dailySums(
+        PaymentModel,
+        { organizationId: orgId, status: 'captured', capturedAt: { $gte: since } },
+        'capturedAt',
+        'amount',
+      ),
+      RefundModel.aggregate<{ v: number }>([
+        { $match: { organizationId: orgId, status: 'succeeded', processedAt: { $gte: since } } },
+        { $group: { _id: null, v: { $sum: '$amount' } } },
       ]),
     ]);
-    const inv = new Map(inventory.map((i) => [i._id.toString(), i]));
-    const used = new Map(checkins.map((c) => [c._id.toString(), c.n]));
-
-    const dashboard: StudioDashboard = {
-      events: {
-        counts,
-        upcoming: upcomingEvents.map((e) => ({
-          id: e._id.toString(),
-          title: e.title,
-          status: e.status,
-          startsAt: e.startsAt?.toISOString() ?? null,
-          timezone: e.timezone,
-          capacity: inv.get(e._id.toString())?.capacity ?? 0,
-          sold: inv.get(e._id.toString())?.sold ?? 0,
-          checkedIn: used.get(e._id.toString()) ?? 0,
-        })),
-      },
-      sales: null,
-      revenue: null,
+    // The 30-day total is the sum of the daily buckets (same filter): no second scan.
+    let c = 0;
+    for (const v of daily.values()) c += v;
+    const r = refunded[0]?.v ?? 0;
+    return {
+      currency: 'INR',
+      capturedLast30Days: c,
+      refundedLast30Days: r,
+      netLast30Days: c - r,
+      dailyCaptured: fillDays(since, now, daily),
     };
-
-    if (org.permissions.has('booking.read')) {
-      const [recent, last30, allTime, openRefunds, recentDocs] = await Promise.all([
-        BookingModel.countDocuments({ organizationId: orgId, confirmedAt: { $gte: since } }),
-        IssuedTicketModel.countDocuments({ organizationId: orgId, issuedAt: { $gte: since } }),
-        IssuedTicketModel.countDocuments({
-          organizationId: orgId,
-          status: { $in: ['valid', 'used'] },
-        }),
-        RefundModel.countDocuments({ organizationId: orgId, status: 'requested' }),
-        BookingModel.find({ organizationId: orgId })
-          .sort({ createdAt: -1, _id: -1 })
-          .limit(5)
-          .lean(),
-      ]);
-      dashboard.sales = {
-        bookingsLast30Days: recent,
-        ticketsSoldLast30Days: last30,
-        ticketsSoldAllTime: allTime,
-        pendingRefundRequests: openRefunds,
-        recentBookings: await this.rows(recentDocs),
-      };
-    }
-
-    if (org.permissions.has('finance.read')) {
-      const [captured, refunded, daily] = await Promise.all([
-        PaymentModel.aggregate<{ v: number }>([
-          { $match: { organizationId: orgId, status: 'captured', capturedAt: { $gte: since } } },
-          { $group: { _id: null, v: { $sum: '$amount' } } },
-        ]),
-        RefundModel.aggregate<{ v: number }>([
-          { $match: { organizationId: orgId, status: 'succeeded', processedAt: { $gte: since } } },
-          { $group: { _id: null, v: { $sum: '$amount' } } },
-        ]),
-        dailySums(
-          PaymentModel,
-          { organizationId: orgId, status: 'captured', capturedAt: { $gte: since } },
-          'capturedAt',
-          'amount',
-        ),
-      ]);
-      const c = captured[0]?.v ?? 0;
-      const r = refunded[0]?.v ?? 0;
-      dashboard.revenue = {
-        currency: 'INR',
-        capturedLast30Days: c,
-        refundedLast30Days: r,
-        netLast30Days: c - r,
-        dailyCaptured: fillDays(since, now, daily),
-      };
-    }
-    return dashboard;
   }
 
   // --- Event operations ------------------------------------------------------------------

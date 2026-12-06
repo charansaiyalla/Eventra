@@ -23,33 +23,40 @@ const publicRoutes: RouteObject[] = [
   },
   {
     path: 'events',
-    handle: handle({ title: 'Explore events' }),
+    handle: handle({
+      title: 'Explore events',
+      description:
+        'Search upcoming events by city, category, date and price, and book tickets on Eventra.',
+    }),
     lazy: async () => ({
       Component: (await import('@/features/marketplace/pages/SearchPage')).SearchPage,
     }),
   },
   {
     path: 'help',
-    handle: handle({ title: 'Help' }),
+    handle: handle({
+      title: 'Help',
+      description: 'Answers about bookings, tickets, refunds and organizing events on Eventra.',
+    }),
     lazy: async () => ({ Component: (await import('@/features/ai/pages/HelpPage')).HelpPage }),
   },
   {
     path: 'unsubscribe',
-    handle: handle({ title: 'Unsubscribe' }),
+    handle: handle({ title: 'Unsubscribe', noindex: true }),
     lazy: async () => ({
       Component: (await import('@/features/engagement/pages/UnsubscribePage')).UnsubscribePage,
     }),
   },
   {
     path: 'events/:slug',
-    handle: handle({ title: 'Event' }),
+    handle: handle({ title: 'Event', seo: 'page' }),
     lazy: async () => ({
       Component: (await import('@/features/marketplace/pages/PublicEventPage')).PublicEventPage,
     }),
   },
   {
     path: 'organizers/:slug',
-    handle: handle({ title: 'Organizer' }),
+    handle: handle({ title: 'Organizer', seo: 'page' }),
     lazy: async () => ({
       Component: (await import('@/features/marketplace/pages/OrganizerProfilePage'))
         .OrganizerProfilePage,
@@ -57,14 +64,14 @@ const publicRoutes: RouteObject[] = [
   },
   {
     path: 'categories',
-    handle: handle({ title: 'Categories' }),
+    handle: handle({ title: 'Categories', description: 'Browse events on Eventra by category.' }),
     lazy: async () => ({
       Component: (await import('@/features/marketplace/pages/BrowsePages')).CategoriesPage,
     }),
   },
   {
     path: 'cities',
-    handle: handle({ title: 'Cities' }),
+    handle: handle({ title: 'Cities', description: 'Find events in your city on Eventra.' }),
     lazy: async () => ({
       Component: (await import('@/features/marketplace/pages/BrowsePages')).CitiesPage,
     }),

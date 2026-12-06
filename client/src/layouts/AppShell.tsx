@@ -83,7 +83,8 @@ function SidebarNav({
  * sidebar on desktop, a slide-in navigation sheet on mobile, sticky top bar.
  */
 export function AppShell({ area, sections, headerActions, sidebarTop }: AppShellProps) {
-  useDocumentTitle();
+  // Account, organizer and admin areas are private: never indexed.
+  useDocumentTitle({ noindex: true });
   const { pathname } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const collapsed = useUiStore((state) => state.sidebarCollapsed);
@@ -91,6 +92,12 @@ export function AppShell({ area, sections, headerActions, sidebarTop }: AppShell
 
   return (
     <div className="flex min-h-dvh bg-background">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-control bg-accent px-3 py-2 text-accent-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      >
+        Skip to content
+      </a>
       {/* Desktop sidebar */}
       <aside
         className={cn(

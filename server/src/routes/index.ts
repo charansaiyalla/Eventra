@@ -54,6 +54,7 @@ import {
   createOrganizersRouter,
   createPublicEventsRouter,
 } from '../modules/marketplace/public-events.routes.js';
+import { createSitemapRouter } from '../modules/marketplace/sitemap.routes.js';
 import {
   createBookingsRouter,
   createCouponsRouter,
@@ -275,6 +276,10 @@ export function createApiRouter({ config, lifecycle, services }: ApiRouterDeps):
   );
   router.use('/categories', createCategoriesRouter({ categories: services.categories }));
   router.use('/events', createPublicEventsRouter({ search: services.eventSearch }));
+  router.use(
+    '/seo',
+    createSitemapRouter({ publicEvents: services.publicEvents, clientUrl: config.clientUrl }),
+  );
   const bookingRouters = createBookingsRouter({
     bookings: services.bookings,
     authenticate: services.authenticate,

@@ -22,6 +22,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { EventReviews } from '@/features/engagement/EventReviews';
 import { TicketSelector } from '@/features/checkout/TicketSelector';
 import { WishlistButton } from '@/features/customer/WishlistButton';
+import { eventJsonLd, siteOrigin, useSeo } from '@/lib/seo';
 import { formatEventDateTime } from '@/lib/zoned-time';
 
 import { usePublicEvent } from '../api';
@@ -76,6 +77,15 @@ function Gallery({ images }: { images: EventImage[] }) {
 export function PublicEventPage() {
   const { slug = '' } = useParams();
   const { data: event, isPending, error, refetch } = usePublicEvent(slug);
+  const canonicalPath = `/events/${slug}`;
+  useSeo({
+    title: event ? `${event.title} · Eventra` : 'Event · Eventra',
+    description: event?.summary ?? event?.description?.slice(0, 300),
+    canonicalPath,
+    image: event?.coverImage?.url,
+    noindex: Boolean(error),
+    jsonLd: event ? eventJsonLd(event, `${siteOrigin()}${canonicalPath}`) : null,
+  });
 
   if (isPending) return <PageLoader label="Loading event" />;
   if (error) {
@@ -148,49 +158,53 @@ export function PublicEventPage() {
           )}
 
           <dl className="grid gap-5 sm:grid-cols-2">
-            <div className="flex gap-3">
-              <CalendarDays className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
-              <div>
-                <dt className="eyebrow mb-1">When</dt>
-                <dd>{formatEventDateTime(event.startsAt, event.timezone)}</dd>
-                <dd className="text-sm text-muted">
-                  until {formatEventDateTime(event.endsAt, event.timezone)}
-                </dd>
-                <dd className="text-xs text-muted">Times in {event.timezone}</dd>
-              </div>
+            {/* dt/dd sit directly in each div (valid <dl> grouping); icons live inside <dt>. */}
+            <div className="relative pl-8">
+              <dt className="eyebrow mb-1">
+                <CalendarDays className="absolute left-0 top-0 size-5 text-accent" aria-hidden />
+                When
+              </dt>
+              <dd>{formatEventDateTime(event.startsAt, event.timezone)}</dd>
+              <dd className="text-sm text-muted">
+                until {formatEventDateTime(event.endsAt, event.timezone)}
+              </dd>
+              <dd className="text-xs text-muted">Times in {event.timezone}</dd>
             </div>
-            <div className="flex gap-3">
-              {location.type === 'online' ? (
-                <MonitorSmartphone className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
-              ) : (
-                <MapPin className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
+            <div className="relative pl-8">
+              <dt className="eyebrow mb-1">
+                {location.type === 'online' ? (
+                  <MonitorSmartphone
+                    className="absolute left-0 top-0 size-5 text-accent"
+                    aria-hidden
+                  />
+                ) : (
+                  <MapPin className="absolute left-0 top-0 size-5 text-accent" aria-hidden />
+                )}
+                Where
+              </dt>
+              {location.type !== 'online' && (
+                <>
+                  {location.venueName && <dd className="font-medium">{location.venueName}</dd>}
+                  <dd className="text-sm text-muted">{location.formattedAddress}</dd>
+                </>
               )}
-              <div>
-                <dt className="eyebrow mb-1">Where</dt>
-                {location.type !== 'online' && (
-                  <>
-                    {location.venueName && <dd className="font-medium">{location.venueName}</dd>}
-                    <dd className="text-sm text-muted">{location.formattedAddress}</dd>
-                  </>
-                )}
-                {location.type !== 'offline' && (
-                  <dd className="text-sm">
-                    Online{location.onlinePlatform ? ` · ${location.onlinePlatform}` : ''}
-                  </dd>
-                )}
-                {map && (
-                  <dd>
-                    <a
-                      href={map}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-sm text-accent hover:underline"
-                    >
-                      Open in Maps <ExternalLink className="size-3" aria-hidden />
-                    </a>
-                  </dd>
-                )}
-              </div>
+              {location.type !== 'offline' && (
+                <dd className="text-sm">
+                  Online{location.onlinePlatform ? ` · ${location.onlinePlatform}` : ''}
+                </dd>
+              )}
+              {map && (
+                <dd>
+                  <a
+                    href={map}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-sm text-accent hover:underline"
+                  >
+                    Open in Maps <ExternalLink className="size-3" aria-hidden />
+                  </a>
+                </dd>
+              )}
             </div>
           </dl>
 

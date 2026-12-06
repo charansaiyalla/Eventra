@@ -11,12 +11,15 @@ export function Logo({ to = '/', className }: { to?: string; className?: string 
         'inline-flex items-center gap-2.5 font-heading text-lg font-semibold',
         className,
       )}
-      aria-label={`${APP_NAME} home`}
     >
-      <span className="grid size-8 place-items-center rounded-lg bg-accent text-sm font-bold text-accent-foreground">
+      <span
+        aria-hidden="true"
+        className="grid size-8 place-items-center rounded-lg bg-accent text-sm font-bold text-accent-foreground"
+      >
         E
       </span>
       <span className="tracking-tight">{APP_NAME}</span>
+      <span className="sr-only"> home</span>
     </Link>
   );
 }

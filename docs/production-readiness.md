@@ -18,7 +18,19 @@ Legend: ✅ done and verified · ⚙️ implemented, needs credentials/config ·
 
 ## Operations (Module 27)
 
-See `deployment.md` for CI/CD, Docker, environment, monitoring, backups.
+- ✅ Dockerfile, Render blueprint, Vercel config, CI (`ci.yml`) and gated deploy (`deploy.yml`) written
+- ✅ Production bundle started locally with `NODE_ENV=production`: env validation, index check, health/ready, security headers, CORS
+- ⏳ Docker image build — runs in CI only (Docker unavailable on the development machine)
+- ⏳ Hosting accounts, DNS, TLS, secrets, monitoring alerts, backup restore drill — see `deployment.md`
+- ❌ **Not deployed**: no live URL exists
+
+## Quality (Module 28)
+
+- ✅ Dashboard query consolidation + supporting indexes (query plans asserted by tests; see `performance-report.md`)
+- ✅ SEO: per-page titles/descriptions/canonical, Open Graph, Schema.org Event and Organization JSON-LD, `noindex` on private/auth/token pages, sitemap (`/api/v1/seo/sitemap.xml`), generated `robots.txt`
+- ✅ Accessibility: automated axe (WCAG 2.0–2.2 A/AA rules) on 17 pages at phone and desktop widths, 0 violations after fixes; reflow at 4 widths (see `accessibility.md`)
+- ⏳ Manual screen-reader pass (NVDA/VoiceOver) before launch
+- ⏳ Submit the sitemap in Google Search Console after deployment
 
 ## Before enabling live payments
 

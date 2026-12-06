@@ -109,6 +109,16 @@ paymentSchema.index(
   },
 );
 paymentSchema.index({ status: 1, updatedAt: 1 }, { name: 'status_updated' });
+// Organizer revenue (dashboard, finance) by capture date.
+paymentSchema.index(
+  { organizationId: 1, status: 1, capturedAt: -1 },
+  { name: 'org_status_captured' },
+);
+// Super admin payment-exception queue.
+paymentSchema.index(
+  { needsReview: 1 },
+  { name: 'needs_review', partialFilterExpression: { needsReview: true } },
+);
 
 export type PaymentRecord = InferSchemaType<typeof paymentSchema>;
 export const PaymentModel = model('Payment', paymentSchema);

@@ -61,7 +61,7 @@ export function RegisterPage() {
         description={
           <>
             Already have one?{' '}
-            <Link to="/login" className="text-foreground underline-offset-4 hover:underline">
+            <Link to="/login" className="text-foreground underline underline-offset-4">
               Sign in
             </Link>
           </>

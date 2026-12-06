@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { routes } from '@/app/routes';
 import { categoriesApi } from '@/features/catalog/api';
+import { engagementApi } from '@/features/engagement/api';
 import { apiClient } from '@/lib/api/api-client';
 import { useAuthStore } from '@/stores/auth-store';
 import { renderRoutes } from '@/test/render';
@@ -268,5 +269,51 @@ describe('organizer profile', () => {
       'https://instagram.com/midnight',
     );
     expect(screen.getByText('Midnight Jazz')).toBeInTheDocument();
+  });
+});
+
+describe('SEO metadata', () => {
+  const head = (selector: string) => document.head.querySelector(selector);
+
+  it('event pages publish title, description, canonical URL and Schema.org Event data', async () => {
+    vi.spyOn(marketplaceApi, 'detail').mockResolvedValue(detail());
+    vi.spyOn(engagementApi, 'reviews').mockResolvedValue({
+      items: [],
+      summary: { count: 0, average: null, distribution: [0, 0, 0, 0, 0] },
+      pagination: { page: 1, limit: 10, totalItems: 0, totalPages: 1 },
+    } as unknown as Awaited<ReturnType<typeof engagementApi.reviews>>);
+    renderRoutes(routes, '/events/midnight-jazz?utm_source=x');
+    await screen.findByRole('heading', { level: 1, name: 'Midnight Jazz' });
+
+    await waitFor(() => expect(document.title).toBe('Midnight Jazz · Eventra'));
+    expect(head('meta[name="description"]')).toHaveAttribute('content', 'Live jazz');
+    // Canonical drops the query string.
+    expect(head('link[rel="canonical"]')?.getAttribute('href')).toMatch(/\/events\/midnight-jazz$/);
+    expect(head('meta[name="robots"]')).toBeNull();
+    const ld = JSON.parse(head('script[type="application/ld+json"]')?.textContent ?? '{}') as {
+      '@type': string;
+      name: string;
+      eventStatus: string;
+      location: { address: { addressLocality: string } };
+      offers: { price: string; priceCurrency: string; availability: string }[];
+    };
+    expect(ld['@type']).toBe('Event');
+    expect(ld.name).toBe('Midnight Jazz');
+    expect(ld.eventStatus).toBe('https://schema.org/EventScheduled');
+    expect(ld.location.address.addressLocality).toBe('Hyderabad');
+    // Paise are converted to rupees for Schema.org.
+    expect(ld.offers[0]).toMatchObject({
+      price: '499.00',
+      priceCurrency: 'INR',
+      availability: 'https://schema.org/InStock',
+    });
+  });
+
+  it('private and token pages are marked noindex', async () => {
+    renderRoutes(routes, '/login');
+    await waitFor(() =>
+      expect(head('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow'),
+    );
+    expect(head('link[rel="canonical"]')).toBeNull();
   });
 });

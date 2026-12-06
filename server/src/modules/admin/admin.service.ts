@@ -68,28 +68,19 @@ export class AdminService {
   // --- Dashboard ---------------------------------------------------------------------------
 
   async dashboard(): Promise<AdminDashboard> {
-    const [
-      overview,
-      pendingVerifications,
-      pendingEventReviews,
-      openEventReports,
-      pendingReviews,
-      payEx,
-      failedOutbox,
-    ] = await Promise.all([
-      this.analytics.platformOverview(),
-      OrganizationModel.countDocuments({ 'verification.status': 'pending' }),
-      EventModel.countDocuments({ 'moderation.reviewStatus': 'pending' }),
+    const [snapshot, openEventReports, pendingReviews, payEx, failedOutbox] = await Promise.all([
+      this.analytics.platformSnapshot(),
       EventReportModel.countDocuments({ resolvedAt: null }),
       ReviewModel.countDocuments({ status: 'pending' }),
       PaymentModel.countDocuments({ needsReview: true }),
       OutboxMessageModel.countDocuments({ status: 'failed' }),
     ]);
+    const { overview, eventsPendingReview } = snapshot;
     return {
       ...overview,
       queues: {
-        pendingVerifications,
-        pendingEventReviews,
+        pendingVerifications: overview.organizations.pendingVerification,
+        pendingEventReviews: eventsPendingReview,
         openEventReports,
         pendingReviewModeration: pendingReviews,
         paymentExceptions: payEx,

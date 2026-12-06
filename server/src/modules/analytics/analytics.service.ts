@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 
-import type { DailyAmount, EventAnalytics, PlatformAnalytics } from '@eventra/shared';
+import type { EventAnalytics, PlatformAnalytics } from '@eventra/shared';
 import { Types } from 'mongoose';
 
 import type { OrganizationContext } from '../../middleware/authorize.middleware.js';
@@ -227,43 +227,76 @@ export class AnalyticsService {
 
   /** Platform-wide foundation for the super-admin dashboard (Module 24). */
   async platformOverview(now = new Date()): Promise<PlatformAnalytics> {
+    return (await this.platformSnapshot(now)).overview;
+  }
+
+  /**
+   * Platform-wide figures in one round of grouped queries (one per collection
+   * instead of one per number), plus the event moderation queue size which
+   * falls out of the same event pass.
+   */
+  async platformSnapshot(
+    now = new Date(),
+  ): Promise<{ overview: PlatformAnalytics; eventsPendingReview: number }> {
     const since = new Date(now.getTime() - 30 * DAY);
-    const [
-      users,
-      newUsers,
-      suspendedUsers,
-      orgs,
-      pendingOrgs,
-      suspendedOrgs,
-      eventCounts,
-      bookings,
-      tickets,
-      captured,
-      refunded,
-      dailyCaptured,
-      signups,
-    ] = await Promise.all([
-      UserModel.countDocuments({ status: { $ne: 'deactivated' } }),
-      UserModel.countDocuments({ createdAt: { $gte: since } }),
-      UserModel.countDocuments({ status: 'suspended' }),
-      OrganizationModel.countDocuments({}),
-      OrganizationModel.countDocuments({ 'verification.status': 'pending' }),
-      OrganizationModel.countDocuments({ status: 'suspended' }),
-      EventModel.aggregate<{ _id: string; n: number }>([
-        { $group: { _id: '$status', n: { $sum: 1 } } },
+    const flag = (cond: unknown) => ({ $sum: { $cond: [cond, 1, 0] } });
+    const [users, orgs, eventCounts, bookings, dailyCaptured, refunded] = await Promise.all([
+      UserModel.aggregate<{
+        totals: { total: number; newLast30Days: number; suspended: number }[];
+        signups: { _id: string; v: number }[];
+      }>([
+        {
+          $facet: {
+            totals: [
+              {
+                $group: {
+                  _id: null,
+                  total: flag({ $ne: ['$status', 'deactivated'] }),
+                  newLast30Days: flag({ $gte: ['$createdAt', since] }),
+                  suspended: flag({ $eq: ['$status', 'suspended'] }),
+                },
+              },
+            ],
+            signups: [
+              { $match: { createdAt: { $gte: since } } },
+              {
+                $group: {
+                  _id: {
+                    $dateToString: {
+                      format: '%Y-%m-%d',
+                      date: '$createdAt',
+                      timezone: REPORTING_TIMEZONE,
+                    },
+                  },
+                  v: { $sum: 1 },
+                },
+              },
+            ],
+          },
+        },
       ]),
-      BookingModel.countDocuments({ confirmedAt: { $gte: since } }),
-      BookingModel.aggregate<{ v: number }>([
+      OrganizationModel.aggregate<{ total: number; pending: number; suspended: number }>([
+        {
+          $group: {
+            _id: null,
+            total: { $sum: 1 },
+            pending: flag({ $eq: ['$verification.status', 'pending'] }),
+            suspended: flag({ $eq: ['$status', 'suspended'] }),
+          },
+        },
+      ]),
+      EventModel.aggregate<{ _id: string; n: number; pendingReview: number }>([
+        {
+          $group: {
+            _id: '$status',
+            n: { $sum: 1 },
+            pendingReview: flag({ $eq: ['$moderation.reviewStatus', 'pending'] }),
+          },
+        },
+      ]),
+      BookingModel.aggregate<{ n: number; tickets: number }>([
         { $match: { confirmedAt: { $gte: since } } },
-        { $group: { _id: null, v: { $sum: '$quantity' } } },
-      ]),
-      PaymentModel.aggregate<{ v: number }>([
-        { $match: { status: 'captured', capturedAt: { $gte: since } } },
-        { $group: { _id: null, v: { $sum: '$amount' } } },
-      ]),
-      RefundModel.aggregate<{ v: number }>([
-        { $match: { status: 'succeeded', processedAt: { $gte: since } } },
-        { $group: { _id: null, v: { $sum: '$amount' } } },
+        { $group: { _id: null, n: { $sum: 1 }, tickets: { $sum: '$quantity' } } },
       ]),
       dailySums(
         PaymentModel,
@@ -271,44 +304,48 @@ export class AnalyticsService {
         'capturedAt',
         'amount',
       ),
-      UserModel.aggregate<{ _id: string; v: number }>([
-        { $match: { createdAt: { $gte: since } } },
-        {
-          $group: {
-            _id: {
-              $dateToString: {
-                format: '%Y-%m-%d',
-                date: '$createdAt',
-                timezone: REPORTING_TIMEZONE,
-              },
-            },
-            v: { $sum: 1 },
-          },
-        },
+      RefundModel.aggregate<{ v: number }>([
+        { $match: { status: 'succeeded', processedAt: { $gte: since } } },
+        { $group: { _id: null, v: { $sum: '$amount' } } },
       ]),
     ]);
+    const u = users[0]?.totals[0];
+    const o = orgs[0];
     const count = (s: string) => eventCounts.find((e) => e._id === s)?.n ?? 0;
-    const signupDays: DailyAmount[] = fillDays(
-      since,
-      now,
-      new Map(signups.map((s) => [s._id, s.v])),
-    );
-    return {
-      users: { total: users, newLast30Days: newUsers, suspended: suspendedUsers },
-      organizations: { total: orgs, pendingVerification: pendingOrgs, suspended: suspendedOrgs },
+    let captured = 0;
+    for (const v of dailyCaptured.values()) captured += v;
+    const overview: PlatformAnalytics = {
+      users: {
+        total: u?.total ?? 0,
+        newLast30Days: u?.newLast30Days ?? 0,
+        suspended: u?.suspended ?? 0,
+      },
+      organizations: {
+        total: o?.total ?? 0,
+        pendingVerification: o?.pending ?? 0,
+        suspended: o?.suspended ?? 0,
+      },
       events: {
         published: count('published'),
         draft: count('draft'),
         cancelled: count('cancelled'),
       },
       commerce: {
-        bookingsLast30Days: bookings,
-        ticketsSoldLast30Days: tickets[0]?.v ?? 0,
-        capturedLast30Days: captured[0]?.v ?? 0,
+        bookingsLast30Days: bookings[0]?.n ?? 0,
+        ticketsSoldLast30Days: bookings[0]?.tickets ?? 0,
+        capturedLast30Days: captured,
         refundedLast30Days: refunded[0]?.v ?? 0,
       },
       dailyCaptured: fillDays(since, now, dailyCaptured),
-      dailySignups: signupDays,
+      dailySignups: fillDays(
+        since,
+        now,
+        new Map((users[0]?.signups ?? []).map((s) => [s._id, s.v])),
+      ),
+    };
+    return {
+      overview,
+      eventsPendingReview: eventCounts.reduce((n, e) => n + e.pendingReview, 0),
     };
   }
 }

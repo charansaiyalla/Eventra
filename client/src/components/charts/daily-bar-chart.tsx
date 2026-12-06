@@ -86,18 +86,16 @@ export function DailyBarChart({
                   className={cn('fill-accent', active !== null && active !== i && 'opacity-40')}
                 />
               )}
-              {/* Hit target taller and wider than the mark. */}
+              {/* Hover target taller and wider than the mark. */}
               <rect
                 x={PAD.left + i * slot}
                 y={PAD.top}
                 width={slot}
                 height={innerH}
                 fill="transparent"
-                tabIndex={0}
-                aria-label={`${shortDate(d.date)}: ${format(d.value)}`}
+                // Pointer-only detail: the chart is one image to assistive tech and
+                // keyboard users get every value from "Show as table" below.
                 onMouseEnter={() => setActive(i)}
-                onFocus={() => setActive(i)}
-                onBlur={() => setActive(null)}
               />
             </g>
           );
@@ -124,7 +122,10 @@ export function DailyBarChart({
         {showTable ? 'Hide table' : 'Show as table'}
       </button>
       {showTable && (
-        <div className="max-h-56 overflow-auto rounded-card border border-border">
+        <div
+          tabIndex={0}
+          className="max-h-56 overflow-auto rounded-card border border-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-muted">
